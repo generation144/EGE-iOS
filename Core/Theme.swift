@@ -65,7 +65,19 @@ struct Row: View {
     var icon: String? = nil
     var color: Color? = nil
     var detail: String? = nil
+    var animatesDetail = false
+    private var motion = AppMotion()
     @EnvironmentObject private var theme: ThemeManager
+
+    init(title: String, subtitle: String? = nil, icon: String? = nil,
+         color: Color? = nil, detail: String? = nil, animatesDetail: Bool = false) {
+        self.title = title
+        self.subtitle = subtitle
+        self.icon = icon
+        self.color = color
+        self.detail = detail
+        self.animatesDetail = animatesDetail
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -82,7 +94,13 @@ struct Row: View {
                 if let subtitle { Text(subtitle).font(.footnote).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 4)
-            if let detail { Text(detail).font(.footnote.monospacedDigit()).foregroundStyle(.secondary) }
+            if let detail {
+                Text(detail)
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .contentTransition(animatesDetail && motion.enabled ? .numericText() : .identity)
+                    .animation(animatesDetail ? motion.change : nil, value: detail)
+            }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)

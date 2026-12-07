@@ -32,6 +32,7 @@ struct SettingsScreen: View {
     @State private var restore = false
     @State private var document: BackupDocument?
     @State private var backedUp = false
+    private var motion = AppMotion()
 
     enum ImportKind: String, Identifiable {
         case bank, exam
@@ -41,10 +42,10 @@ struct SettingsScreen: View {
     var body: some View {
         List {
             Section {
-                Button { theme.pink = true } label: {
+                Button { changeAccent(pink: true) } label: {
                     Row(title: "Розовый", icon: theme.pink ? "checkmark.circle.fill" : "circle.fill", color: ThemeManager.pinkColor)
                 }.groupedRow().accessibilityAddTraits(theme.pink ? .isSelected : [])
-                Button { theme.pink = false } label: {
+                Button { changeAccent(pink: false) } label: {
                     Row(title: "Зелёный", icon: !theme.pink ? "checkmark.circle.fill" : "circle.fill", color: ThemeManager.greenColor)
                 }.groupedRow().accessibilityAddTraits(!theme.pink ? .isSelected : [])
                 Picker("Режим", selection: $theme.dark) {
@@ -62,7 +63,7 @@ struct SettingsScreen: View {
                     DatePicker("Время", selection: reminderTime, displayedComponents: .hourAndMinute).groupedRow()
                 }
                 Toggle("Тактильная отдача", isOn: $haptics).groupedRow()
-                Toggle("Анимации прогресса", isOn: $animations).groupedRow()
+                Toggle("Анимации интерфейса", isOn: $animations).groupedRow()
             } header: { Text("Тренировки") }
             Section {
                 Button { importKind = .bank } label: { Row(title: "Импорт заданий", icon: "square.and.arrow.down") }.groupedRow()
@@ -83,6 +84,7 @@ struct SettingsScreen: View {
         }
         .grouped()
         .navigationTitle("Настройки")
+        .sensoryFeedback(.selection, trigger: theme.pink) { _, _ in haptics }
         .sheet(item: $importKind) { ImportScreen(asExam: $0 == .exam) }
         .fileExporter(isPresented: $export, document: document, contentType: .json, defaultFilename: "ege-progress") {
             if case .failure(let error) = $0 { issue = error.localizedDescription }
@@ -107,6 +109,11 @@ struct SettingsScreen: View {
             Button("Отмена", role: .cancel) {}
         }
         .modifier(ErrorNotice(issue: $issue))
+    }
+
+    private func changeAccent(pink: Bool) {
+        guard theme.pink != pink else { return }
+        withAnimation(motion.change) { theme.pink = pink }
     }
 
     private var reminderTime: Binding<Date> {

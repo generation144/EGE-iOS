@@ -22,6 +22,16 @@ struct SessionScreen: View {
     @State private var showHint = false
     @State private var confirmFinish = false
     @State private var draft = ""
+    @State private var solutionExpanded = false
+    @State private var lastFeedback: GradingFeedback?
+    private var motion = AppMotion()
+
+    private struct GradingFeedback: Equatable {
+        let id: UUID
+        let verdict: Verdict
+    }
+
+    private enum ScrollAnchor: Hashable { case solution }
 
     init(session: Session) {
         _model = State(initialValue: SessionModel(session))
@@ -65,45 +75,92 @@ struct SessionScreen: View {
             Button("Завершить") { finish() }
             Button("Продолжить решение", role: .cancel) {}
         }
+        .sensoryFeedback(trigger: lastFeedback) { _, feedback in
+            guard haptics, let feedback else { return nil }
+            switch feedback.verdict {
+            case .correct: return .success
+            case .incorrect: return .error
+            default: return nil
+            }
+        }
+        .sensoryFeedback(.selection, trigger: solutionExpanded) { _, expanded in haptics && expanded }
         .modifier(ErrorNotice(issue: $issue))
     }
 
     private var exercise: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 17) {
-                HStack {
-                    Text("№ \(question.number) · \(question.subject.title)")
-                    Spacer()
-                    Text("\(session.index + 1) / \(session.questions.count)").monospacedDigit()
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 17) {
+                    HStack {
+                        Text("№ \(question.number) · \(question.subject.title)")
+                        Spacer()
+                        Text("\(session.index + 1) / \(session.questions.count)")
+                            .monospacedDigit()
+                            .contentTransition(motion.enabled ? .numericText() : .identity)
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .animation(motion.change, value: session.index)
+                    ProgressView(value: Double(session.index + 1), total: Double(session.questions.count))
+                        .accessibilityLabel("Прогресс по заданиям")
+                        .animation(motion.change, value: session.index)
+                    if isExam { examNavigation }
+                    questionCard
+
+                    if let verdict, !isExam {
+                        result(verdict)
+                            .transition(resultTransition(for: verdict))
+                        if solutionExpanded {
+                            inlineSolution
+                                .transition(motion.enabled ? .opacity : .identity)
+                                .id(ScrollAnchor.solution)
+                                .onAppear {
+                                    withAnimation(motion.reveal) {
+                                        reader.scrollTo(ScrollAnchor.solution, anchor: .top)
+                                    }
+                                }
+                        }
+                    } else { inputControls }
+
+                    if !isExam && showHint && !question.hint.isEmpty {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Label("Подсказка", systemImage: "lightbulb").font(.headline)
+                            RichText(question.hint)
+                        }
+                        .padding(12)
+                        .transition(motion.enabled ? .opacity : .identity)
+                    }
                 }
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.secondary)
-                ProgressView(value: Double(session.index + 1), total: Double(session.questions.count))
-                    .accessibilityLabel("Прогресс по заданиям")
-                if isExam { examNavigation }
-                VStack(alignment: .leading, spacing: 13) {
-                    Text(question.topic).font(.title3.bold())
-                    RichText(question.prompt)
-                    if let diagram = question.diagram { DiagramView(diagram: diagram) }
-                    AttachmentList(names: question.attachments)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(16)
-                .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 12))
-
-                if let verdict, !isExam { result(verdict) }
-                else { inputControls }
-
-                if !isExam && showHint && !question.hint.isEmpty {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label("Подсказка", systemImage: "lightbulb").font(.headline)
-                        RichText(question.hint)
-                    }.padding(12)
-                }
             }
-            .padding(16)
+            .scrollDismissesKeyboard(.interactively)
         }
-        .scrollDismissesKeyboard(.interactively)
+    }
+
+    private var questionCard: some View {
+        ZStack(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: 13) {
+                Text(question.topic).font(.title3.bold())
+                RichText(question.prompt)
+                if let diagram = question.diagram { DiagramView(diagram: diagram) }
+                AttachmentList(names: question.attachments)
+            }
+            .id(question.id)
+            .transition(motion.enabled ? .opacity : .identity)
+        }
+        .animation(motion.change, value: question.id)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private func resultTransition(for verdict: Verdict) -> AnyTransition {
+        guard motion.enabled else { return .identity }
+        if verdict == .correct {
+            return .asymmetric(insertion: .scale(scale: 0.96, anchor: .top).combined(with: .opacity),
+                               removal: .opacity)
+        }
+        return .opacity
     }
 
     private var examNavigation: some View {
@@ -145,14 +202,14 @@ struct SessionScreen: View {
     @ViewBuilder private var inputControls: some View {
         if session.mode == .choice {
             ForEach(Array(Set(question.choices)).sorted(), id: \.self) { choice in
-                Button(choice) { grade(choice) }.buttonStyle(.bordered)
+                Button(choice) { grade(choice) }.buttonStyle(PressButtonStyle(appearance: .bordered))
             }
         } else if session.mode == .trueFalse, let proposed = session.choices[question.id] {
             Text("Предложенный ответ: \(proposed)").font(.headline)
             HStack {
                 Button("Верно") { gradeJudgement(true, proposed: proposed) }
                 Button("Ошибка") { gradeJudgement(false, proposed: proposed) }
-            }.buttonStyle(.bordered)
+            }.buttonStyle(PressButtonStyle(appearance: .bordered))
         } else {
             if question.kind == .written {
                 TextField("Ваше решение", text: $draft, axis: .vertical)
@@ -174,7 +231,7 @@ struct SessionScreen: View {
             }
             if !isExam {
                 Button(question.canGrade ? "Проверить" : "Сохранить для самопроверки") { grade(draft) }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(PressButtonStyle(appearance: .primary))
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
@@ -183,11 +240,13 @@ struct SessionScreen: View {
                 Button("Назад") { move(to: session.index - 1) }.disabled(session.index == 0)
                 Spacer()
                 Button("Дальше") { move(to: session.index + 1) }.disabled(session.index + 1 >= session.questions.count)
-            }.buttonStyle(.bordered)
-            Button("Завершить вариант") { confirmFinish = true }.buttonStyle(.borderedProminent)
+            }.buttonStyle(PressButtonStyle(appearance: .bordered))
+            Button("Завершить вариант") { confirmFinish = true }.buttonStyle(PressButtonStyle(appearance: .primary))
         } else {
             HStack {
-                if !question.hint.isEmpty { Button("Подсказка") { showHint.toggle() } }
+                if !question.hint.isEmpty {
+                    Button("Подсказка") { withAnimation(motion.change) { showHint.toggle() } }
+                }
                 Spacer()
                 Button("Пропустить") { advance() }
             }
@@ -217,12 +276,34 @@ struct SessionScreen: View {
             }
             Text("Ваш ответ: \(session.inputs[question.id, default: "—"])")
             if question.canGrade { Text("Правильный ответ: \(question.answers.joined(separator: " / "))") }
-            NavigationLink("Посмотреть решение") { SolutionScreen(question: question) }
-            HStack {
-                Button("Повторить задание") { retry() }.buttonStyle(.bordered)
-                Spacer()
-                Button("Дальше") { advance() }.buttonStyle(.borderedProminent)
+            Button {
+                withAnimation(motion.reveal) { solutionExpanded.toggle() }
+            } label: {
+                Label(solutionExpanded ? "Скрыть решение" : "Посмотреть решение",
+                      systemImage: solutionExpanded ? "chevron.up" : "chevron.down")
+                    .contentTransition(motion.enabled ? .opacity : .identity)
             }
+            .buttonStyle(PressButtonStyle())
+            HStack {
+                Button("Повторить задание") { retry() }.buttonStyle(PressButtonStyle(appearance: .bordered))
+                Spacer()
+                Button("Дальше") { advance() }.buttonStyle(PressButtonStyle(appearance: .primary))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    private var inlineSolution: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(SolutionSteps.title(for: question))
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+            SolutionSteps(question: question)
+            Divider()
+            Text(question.source).font(.footnote).foregroundStyle(.secondary)
+            if let url = question.sourceURL { Link("Открыть источник", destination: url) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
@@ -270,20 +351,20 @@ struct SessionScreen: View {
     }
 
     private func post(_ attempt: Attempt, session: Session) {
-        guard commit(session, attempts: [attempt]) else { return }
+        guard commit(session, attempts: [attempt], animation: motion.result) else { return }
         keyboard = false
         invalid = false
-        if haptics, attempt.verdict != .selfCheck {
-            UINotificationFeedbackGenerator().notificationOccurred(attempt.verdict == .correct ? .success : .error)
-        }
+        showHint = false
+        lastFeedback = GradingFeedback(id: attempt.id, verdict: attempt.verdict)
     }
 
     private func retry() {
         var next = session
         next.retry()
-        if commit(next) {
+        if commit(next, animation: motion.change) {
             draft = ""
             showHint = false
+            solutionExpanded = false
             model.itemStarted = Date()
         }
     }
@@ -304,6 +385,7 @@ struct SessionScreen: View {
             draft = session.inputs[question.id] ?? ""
             invalid = false
             showHint = false
+            solutionExpanded = false
             keyboard = false
             model.itemStarted = Date()
             prepareQuestion()
@@ -333,14 +415,35 @@ struct SessionScreen: View {
     }
 
     @discardableResult
-    private func commit(_ updated: Session, attempts: [Attempt] = []) -> Bool {
+    private func commit(_ updated: Session, attempts: [Attempt] = [], animation: Animation? = nil) -> Bool {
         do {
             try Repository(context: context).save(session: updated, attempts: attempts)
-            model.session = updated
+            withAnimation(animation) { model.session = updated }
             return true
         } catch {
             issue = error.localizedDescription
             return false
+        }
+    }
+}
+
+private struct SolutionSteps: View {
+    let question: Question
+
+    static func title(for question: Question) -> String {
+        question.kind == .written ? "Критерии и самопроверка" : "Решение"
+    }
+
+    var body: some View {
+        if question.solution.isEmpty {
+            Text("Подробное решение отсутствует.").foregroundStyle(.secondary)
+        } else {
+            ForEach(question.solution.indices, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("Шаг \(index + 1)").font(.footnote.bold()).foregroundStyle(.secondary)
+                    RichText(question.solution[index])
+                }
+            }
         }
     }
 }
@@ -359,17 +462,8 @@ struct SolutionScreen: View {
                 }
             } header: { Text("Задание \(question.number)") }
             Section {
-                if question.solution.isEmpty {
-                    Text("Подробное решение отсутствует.").foregroundStyle(.secondary).groupedRow()
-                } else {
-                    ForEach(question.solution.indices, id: \.self) { index in
-                        VStack(alignment: .leading, spacing: 7) {
-                            Text("Шаг \(index + 1)").font(.footnote.bold()).foregroundStyle(.secondary)
-                            RichText(question.solution[index])
-                        }.groupedRow()
-                    }
-                }
-            } header: { Text(question.kind == .written ? "Критерии и самопроверка" : "Решение") }
+                SolutionSteps(question: question).groupedRow()
+            } header: { Text(SolutionSteps.title(for: question)) }
             Section {
                 Text(question.source).groupedRow()
                 if let url = question.sourceURL { Link("Открыть источник", destination: url).groupedRow() }

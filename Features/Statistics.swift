@@ -34,6 +34,9 @@ struct ProgressScreen: View {
     @EnvironmentObject private var theme: ThemeManager
     @Query(sort: \AttemptRow.date, order: .reverse) private var rows: [AttemptRow]
     @State private var selected = Calendar.current.startOfDay(for: Date())
+    @State private var chartRevealed = false
+    @AppStorage("haptics") private var haptics = true
+    private var motion = AppMotion()
     let calendar = Calendar.current
 
     private var stats: StudyStats { StudyStats(rows) }
@@ -45,19 +48,26 @@ struct ProgressScreen: View {
     var body: some View {
         List {
             Section {
-                Row(title: "Решено заданий", icon: "checklist", detail: "\(Set(rows.map(\.questionID)).count)").groupedRow()
-                Row(title: "Правильные ответы", icon: "checkmark", detail: "\(stats.correct)").groupedRow()
-                Row(title: "Ошибки", icon: "xmark", detail: "\(stats.errors)").groupedRow()
-                Row(title: "Успешность", icon: "percent", detail: stats.accuracyText).groupedRow()
-                Row(title: "Время подготовки", icon: "clock", detail: "\(stats.minutes) мин").groupedRow()
-                Row(title: "Дней занятий", icon: "calendar", detail: "\(stats.days.count)").groupedRow()
+                Row(title: "Решено заданий", icon: "checklist", detail: "\(Set(rows.map(\.questionID)).count)", animatesDetail: true).groupedRow()
+                Row(title: "Правильные ответы", icon: "checkmark", detail: "\(stats.correct)", animatesDetail: true).groupedRow()
+                Row(title: "Ошибки", icon: "xmark", detail: "\(stats.errors)", animatesDetail: true).groupedRow()
+                Row(title: "Успешность", icon: "percent", detail: stats.accuracyText, animatesDetail: true).groupedRow()
+                Row(title: "Время подготовки", icon: "clock", detail: "\(stats.minutes) мин", animatesDetail: true).groupedRow()
+                Row(title: "Дней занятий", icon: "calendar", detail: "\(stats.days.count)", animatesDetail: true).groupedRow()
             } header: { Text("Результаты") }
             Section {
                 Chart(lastDays.suffix(14), id: \.self) { day in
                     BarMark(x: .value("День", day, unit: .day),
                             y: .value("Верно", stats.days[day, default: []].filter { $0.outcome == Verdict.correct.rawValue }.count))
                     .foregroundStyle(theme.accent)
-                }.frame(height: 130).groupedRow()
+                }
+                .frame(height: 130)
+                .opacity(chartRevealed || !motion.enabled ? 1 : 0)
+                .onAppear {
+                    guard !chartRevealed else { return }
+                    withAnimation(motion.change) { chartRevealed = true }
+                }
+                .groupedRow()
             } header: { Text("Правильные ответы за 14 дней") }
 
             Section {
@@ -68,10 +78,16 @@ struct ProgressScreen: View {
                             Button { selected = day } label: {
                                 RoundedRectangle(cornerRadius: 4)
                                     .fill(count == 0 ? ThemeManager.elevated : theme.accent.opacity(min(1, Double(count) / 8 + 0.25)))
-                                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(selected == day ? Color.primary : .clear))
+                                    .overlay {
+                                        RoundedRectangle(cornerRadius: 4)
+                                            .strokeBorder(Color.primary, lineWidth: 1.5)
+                                            .opacity(selected == day ? 1 : 0)
+                                    }
+                                    .animation(motion.change, value: selected == day)
                                     .frame(width: 19, height: 19)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(PressButtonStyle())
+                            .accessibilityAddTraits(selected == day ? .isSelected : [])
                             .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
                             .accessibilityValue("\(count) попыток")
                         }
@@ -94,7 +110,7 @@ struct ProgressScreen: View {
                 ForEach(Subject.allCases) { subject in
                     let subjectStats = StudyStats(rows.filter { $0.subject == subject.rawValue })
                     Row(title: subject.title, icon: subject.icon, color: subject.color,
-                        detail: subjectStats.accuracyText).groupedRow()
+                        detail: subjectStats.accuracyText, animatesDetail: true).groupedRow()
                 }
             } header: { Text("По предметам") }
             Section {
@@ -110,6 +126,7 @@ struct ProgressScreen: View {
         }
         .grouped()
         .navigationTitle("Прогресс")
+        .sensoryFeedback(.selection, trigger: selected) { _, _ in haptics }
     }
 }
 

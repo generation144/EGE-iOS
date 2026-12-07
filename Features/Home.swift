@@ -5,8 +5,7 @@ struct HomeView: View {
     @Environment(\.modelContext) private var context
     @EnvironmentObject private var theme: ThemeManager
     @AppStorage("goal") private var goal = 10
-    @AppStorage("animations") private var animations = true
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var motion = AppMotion()
     @Query(sort: \AttemptRow.date, order: .reverse) private var attempts: [AttemptRow]
     @Query(filter: #Predicate<StoredValue> { $0.key == "session" || $0.key == "exam" }) private var sessions: [StoredValue]
     @Query private var bank: [BankRow]
@@ -31,15 +30,16 @@ struct HomeView: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 9) {
-                    Row(title: "Решено сегодня", icon: "scope", detail: "\(stats.today) / \(goal)")
+                    Row(title: "Решено сегодня", icon: "scope", detail: "\(stats.today) / \(goal)", animatesDetail: true)
                     ProgressView(value: Double(min(stats.today, goal)), total: Double(max(1, goal)))
                         .accessibilityLabel("Ежедневная цель")
-                        .animation(animations && !reduceMotion ? .easeInOut(duration: 0.22) : nil, value: stats.today)
+                        .animation(motion.change, value: stats.today)
+                        .animation(motion.change, value: goal)
                 }
                 .padding(.vertical, 4)
                 .groupedRow()
-                Row(title: "Правильные ответы", icon: "checkmark", detail: stats.accuracyText).groupedRow()
-                Row(title: "Серия занятий", icon: "flame", detail: "\(stats.streak) дн.").groupedRow()
+                Row(title: "Правильные ответы", icon: "checkmark", detail: stats.accuracyText, animatesDetail: true).groupedRow()
+                Row(title: "Серия занятий", icon: "flame", detail: "\(stats.streak) дн.", animatesDetail: true).groupedRow()
                 Row(title: "Последняя тренировка", icon: "clock",
                     detail: attempts.first?.date.formatted(date: .abbreviated, time: .omitted) ?? "—").groupedRow()
             } header: { Text("Моя подготовка") }

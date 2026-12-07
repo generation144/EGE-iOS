@@ -33,16 +33,31 @@ struct EGEApp: App {
 struct RootView: View {
     @Environment(\.modelContext) private var context
     @State private var issue: String?
+    @State private var selected = Tab.home
+    private var motion = AppMotion()
+
+    private enum Tab: Hashable { case home, training, progress, settings }
+
+    private var selection: Binding<Tab> {
+        Binding(get: { selected }, set: { tab in
+            withAnimation(motion.change) { selected = tab }
+        })
+    }
+
     var body: some View {
-        TabView {
+        TabView(selection: selection) {
             NavigationStack { HomeView() }
                 .tabItem { Label("Главная", systemImage: "house.fill") }
+                .tag(Tab.home)
             NavigationStack { TrainingHub() }
                 .tabItem { Label("Тренировка", systemImage: "square.stack.fill") }
+                .tag(Tab.training)
             NavigationStack { ProgressScreen() }
                 .tabItem { Label("Прогресс", systemImage: "chart.bar.xaxis") }
+                .tag(Tab.progress)
             NavigationStack { SettingsScreen() }
                 .tabItem { Label("Настройки", systemImage: "gearshape.fill") }
+                .tag(Tab.settings)
         }
         .task {
             do { try Repository(context: context).seed() }
