@@ -18,6 +18,7 @@ struct ImportScreen: View {
     @State private var issue: String?
     @State private var saved: Int?
     @State private var selectedYear = true
+    private var motion = AppMotion()
 
     var body: some View {
         NavigationStack {
@@ -25,16 +26,39 @@ struct ImportScreen: View {
                 Section {
                     Picker("Предмет по умолчанию", selection: $subject) {
                         ForEach(Subject.allCases) { Text($0.title).tag($0) }
-                    }.groupedRow()
-                    Toggle("Привязать к экзаменационному году", isOn: $selectedYear).groupedRow()
+                    }
+                    .groupedRow()
+
+                    Toggle("Привязать к экзаменационному году", isOn: Binding(get: { selectedYear }, set: { next in
+                        withAnimation(motion.change) { selectedYear = next }
+                    }))
+                    .groupedRow()
+
                     if selectedYear {
                         Stepper("Год: \(String(year))", value: $year, in: 2000...2100).groupedRow()
                     }
-                    Button("Выбрать файл или папку", systemImage: "folder") { picker = true }
-                        .disabled(busy)
+
+                    Button {
+                        picker = true
+                    } label: {
+                        Row(title: "Выбрать файл или папку", icon: "folder.fill", isAction: true)
+                    }
+                    .buttonStyle(PressButtonStyle())
+                    .disabled(busy)
+                    .groupedRow()
+
+                    if busy {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text("Извлекаем задания…")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .padding(.vertical, 4)
                         .groupedRow()
-                    if busy { ProgressView("Извлекаем задания…").groupedRow() }
-                } header: { Text("Файл") }
+                    }
+                } header: { Text("Исходный файл") }
+
                 if !drafts.isEmpty {
                     Section {
                         if asExam { TextField("Название варианта", text: $title).groupedRow() }
@@ -42,26 +66,52 @@ struct ImportScreen: View {
                             NavigationLink {
                                 ImportEditor(question: $draft.question)
                             } label: {
-                                Row(title: "№ \(draft.question.number) · \(draft.question.topic)",
+                                Row(
+                                    title: draft.question.topic,
                                     subtitle: String(draft.question.prompt.prefix(80)),
-                                    detail: draft.question.canGrade ? "Ключ проверен" : "Самопроверка")
-                            }.groupedRow()
+                                    badgeText: "\(draft.question.number)",
+                                    color: draft.question.canGrade ? ThemeManager.success : draft.question.subject.color,
+                                    detail: draft.question.canGrade ? "Ключ" : "Черновик",
+                                    detailColor: draft.question.canGrade ? ThemeManager.success : nil,
+                                    boldTitle: true
+                                )
+                            }
+                            .groupedRow()
                         }
-                        .onDelete { drafts.remove(atOffsets: $0) }
-                        Button("Добавить задание вручную", systemImage: "plus") {
+                        .onDelete { offsets in
+                            withAnimation(motion.change) { drafts.remove(atOffsets: offsets) }
+                        }
+
+                        Button {
                             let number = min(999, (drafts.map { $0.question.number }.max() ?? 0) + 1)
                             let item = Question(subject: subject, year: selectedYear ? year : 0, number: number,
                                                 topic: "Импортированное задание", prompt: "", kind: .text, source: title)
-                            drafts.append(ImportService.Draft(question: item))
-                        }.groupedRow()
+                            withAnimation(motion.change) {
+                                drafts.append(ImportService.Draft(question: item))
+                            }
+                        } label: {
+                            Row(title: "Добавить задание вручную", icon: "plus.circle.fill", isAction: true)
+                        }
+                        .buttonStyle(PressButtonStyle())
+                        .groupedRow()
+
                         if asExam, let rules {
                             Toggle("Схема и шкала сверены с источником", isOn: $confirmedRules).groupedRow()
-                            Text(rules.source.absoluteString).font(.footnote).groupedRow()
+                            Text(rules.source.absoluteString).font(.footnote).foregroundStyle(.secondary).groupedRow()
                         }
+
                         Toggle("У меня есть право на локальное использование материалов", isOn: $permission)
                             .groupedRow()
-                        Button("Сохранить проверенный набор") { save() }.disabled(!permission).groupedRow()
-                    } header: { Text("Предпросмотр") } footer: {
+
+                        Button {
+                            save()
+                        } label: {
+                            Row(title: "Сохранить проверенный набор", icon: "checkmark.circle.fill", isAction: true)
+                        }
+                        .buttonStyle(PressButtonStyle())
+                        .disabled(!permission)
+                        .groupedRow()
+                    } header: { Text("Предпросмотр (\(drafts.count))") } footer: {
                         Text("Откройте каждое задание, чтобы исправить распознавание и подтвердить ключ. Неподтверждённые ответы доступны для самопроверки.")
                     }
                 }
@@ -86,18 +136,20 @@ struct ImportScreen: View {
     private func load(_ url: URL) {
         let subject = subject
         let year = selectedYear ? year : 0
-        busy = true
+        withAnimation(motion.change) { busy = true }
         Task {
-            defer { busy = false }
+            defer { withAnimation(motion.change) { busy = false } }
             do {
                 let material = try await Task.detached(priority: .userInitiated) {
                     try ImportService.scan(url, subject: subject, year: year)
                 }.value
-                drafts = material.drafts
-                title = material.title
-                rules = material.rules
-                confirmedRules = false
-                permission = false
+                withAnimation(motion.reveal) {
+                    drafts = material.drafts
+                    title = material.title
+                    rules = material.rules
+                    confirmedRules = false
+                    permission = false
+                }
             } catch { issue = error.localizedDescription }
         }
     }
@@ -190,7 +242,7 @@ struct ImportEditor: View {
             }
         }
         .grouped()
-        .navigationTitle("Задание \(question.number)")
+        .navigationTitle("Задание № \(question.number)")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: question.kind) { _, _ in question.verified = false }
         .onChange(of: question.caseSensitive) { _, _ in question.verified = false }

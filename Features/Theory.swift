@@ -38,9 +38,11 @@ struct TheoryScreen: View {
     var subject: Subject? = nil
     var number: Int? = nil
     var cards = false
+    @AppStorage("haptics") private var haptics = true
     @State private var search = ""
     @State private var onlyFavorites = false
     @AppStorage("theoryFavorites") private var favorites = ""
+    private var motion = AppMotion()
 
     var body: some View {
         let entries = TheoryEntry.all.filter {
@@ -58,15 +60,24 @@ struct TheoryScreen: View {
                 if !items.isEmpty {
                     Section {
                         ForEach(items) { entry in
+                            let fav = isFavorite(entry)
                             NavigationLink {
                                 TheoryDetail(entry: entry, flip: cards)
                             } label: {
-                                Row(title: entry.title, icon: isFavorite(entry) ? "star.fill" : "book")
+                                Row(
+                                    title: entry.title,
+                                    subtitle: "Задание № \(entry.number)",
+                                    icon: fav ? "star.fill" : nil,
+                                    badgeText: fav ? nil : "\(entry.number)",
+                                    color: fav ? ThemeManager.warning : group.color,
+                                    boldTitle: true
+                                )
                             }
                             .swipeActions {
-                                Button(isFavorite(entry) ? "Убрать" : "В избранное", systemImage: "star") {
+                                Button(fav ? "Убрать" : "В избранное", systemImage: fav ? "star.slash" : "star.fill") {
                                     toggle(entry)
-                                }.tint(.orange)
+                                }
+                                .tint(ThemeManager.warning)
                             }
                             .groupedRow()
                         }
@@ -75,12 +86,19 @@ struct TheoryScreen: View {
             }
         }
         .grouped()
+        .animation(motion.change, value: onlyFavorites)
+        .animation(motion.change, value: favorites)
         .searchable(text: $search, prompt: "Поиск по справочнику")
         .navigationTitle(cards ? "Карточки" : "Теория и формулы")
+        .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.selection, trigger: onlyFavorites) { _, _ in haptics }
         .toolbar {
-            Button { onlyFavorites.toggle() } label: {
+            Button {
+                withAnimation(motion.change) { onlyFavorites.toggle() }
+            } label: {
                 Label("Избранное", systemImage: onlyFavorites ? "star.fill" : "star")
-            }.accessibilityAddTraits(onlyFavorites ? .isSelected : [])
+            }
+            .accessibilityAddTraits(onlyFavorites ? .isSelected : [])
         }
     }
 
@@ -88,31 +106,70 @@ struct TheoryScreen: View {
     private func toggle(_ entry: TheoryEntry) {
         var ids = Set(favorites.split(separator: "|").map(String.init))
         if !ids.insert(entry.id).inserted { ids.remove(entry.id) }
-        favorites = ids.sorted().joined(separator: "|")
+        withAnimation(motion.change) {
+            favorites = ids.sorted().joined(separator: "|")
+        }
     }
 }
 
 struct TheoryDetail: View {
     let entry: TheoryEntry
     let flip: Bool
+    @AppStorage("haptics") private var haptics = true
     @State private var revealed = false
+    private var motion = AppMotion()
 
     var body: some View {
         List {
-            if !flip || revealed {
-                Section { RichText(entry.rule).groupedRow() } header: { Text("Правило") }
-                Section { RichText(entry.example).groupedRow() } header: { Text("Пример") }
-            } else {
-                Button("Показать правило и пример") { revealed = true }.groupedRow()
+            Section {
+                TelegramHeroHeader(
+                    monogram: "\(entry.number)",
+                    avatarColor: entry.subject.color,
+                    value: entry.title,
+                    statusText: entry.subject.title,
+                    statusIcon: "book.closed.fill",
+                    statusColor: entry.subject.color,
+                    caption: flip ? "Режим флеш-карточки" : "Шпаргалка по заданию № \(entry.number)",
+                    captionIcon: "sparkles"
+                )
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
             }
+
+            if !flip || revealed {
+                Section {
+                    RichText(entry.rule)
+                        .padding(.vertical, 4)
+                        .groupedRow()
+                } header: { Text("Правило") }
+
+                Section {
+                    RichText(entry.example)
+                        .padding(.vertical, 4)
+                        .groupedRow()
+                } header: { Text("Пример") }
+            } else {
+                Section {
+                    Button {
+                        withAnimation(motion.reveal) { revealed = true }
+                    } label: {
+                        Row(title: "Показать правило и пример", icon: "eye.fill", isAction: true)
+                    }
+                    .buttonStyle(PressButtonStyle())
+                    .groupedRow()
+                }
+            }
+
             Section {
                 NavigationLink { SubjectScreen(subject: entry.subject) } label: {
-                    Row(title: "Задания по предмету", icon: "pencil")
-                }.groupedRow()
+                    Row(title: "Перейти к заданиям по предмету", icon: "pencil", color: entry.subject.color, boldTitle: true)
+                }
+                .groupedRow()
             }
         }
         .grouped()
         .navigationTitle(entry.title)
         .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.selection, trigger: revealed) { _, isRevealed in haptics && isRevealed }
     }
 }

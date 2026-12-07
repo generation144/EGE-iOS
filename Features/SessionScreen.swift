@@ -15,7 +15,9 @@ struct SessionScreen: View {
     @State private var model: SessionModel
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var theme: ThemeManager
     @FocusState private var keyboard: Bool
+    @Namespace private var examPillNamespace
     @AppStorage("haptics") private var haptics = true
     @State private var issue: String?
     @State private var invalid = false
@@ -23,6 +25,7 @@ struct SessionScreen: View {
     @State private var confirmFinish = false
     @State private var draft = ""
     @State private var solutionExpanded = false
+    @State private var movingForward = true
     @State private var lastFeedback: GradingFeedback?
     private var motion = AppMotion()
 
@@ -31,7 +34,7 @@ struct SessionScreen: View {
         let verdict: Verdict
     }
 
-    private enum ScrollAnchor: Hashable { case solution }
+    private enum ScrollAnchor: Hashable { case top, solution }
 
     init(session: Session) {
         _model = State(initialValue: SessionModel(session))
@@ -83,6 +86,7 @@ struct SessionScreen: View {
             default: return nil
             }
         }
+        .sensoryFeedback(.selection, trigger: session.index) { _, _ in haptics }
         .sensoryFeedback(.selection, trigger: solutionExpanded) { _, expanded in haptics && expanded }
         .modifier(ErrorNotice(issue: $issue))
     }
@@ -90,29 +94,43 @@ struct SessionScreen: View {
     private var exercise: some View {
         ScrollViewReader { reader in
             ScrollView {
-                VStack(alignment: .leading, spacing: 17) {
-                    HStack {
-                        Text("№ \(question.number) · \(question.subject.title)")
-                        Spacer()
-                        Text("\(session.index + 1) / \(session.questions.count)")
-                            .monospacedDigit()
-                            .contentTransition(motion.enabled ? .numericText() : .identity)
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .animation(motion.change, value: session.index)
-                    ProgressView(value: Double(session.index + 1), total: Double(session.questions.count))
-                        .accessibilityLabel("Прогресс по заданиям")
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(spacing: 10) {
+                        HStack {
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(question.subject.color)
+                                    .frame(width: 8, height: 8)
+                                Text("№ \(question.number) · \(question.subject.shortTitle)")
+                            }
+                            Spacer()
+                            Text("\(session.index + 1) / \(session.questions.count)")
+                                .monospacedDigit()
+                                .contentTransition(motion.enabled ? .numericText() : .identity)
+                        }
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.secondary)
                         .animation(motion.change, value: session.index)
+
+                        TelegramProgressBar(
+                            value: Double(session.index + 1) / Double(max(1, session.questions.count)),
+                            tint: theme.accent,
+                            height: 6
+                        )
+                        .accessibilityLabel("Прогресс по заданиям")
+                    }
+                    .id(ScrollAnchor.top)
+
                     if isExam { examNavigation }
+
                     questionCard
 
                     if let verdict, !isExam {
                         result(verdict)
-                            .transition(resultTransition(for: verdict))
+                            .transition(resultTransition)
                         if solutionExpanded {
                             inlineSolution
-                                .transition(motion.enabled ? .opacity : .identity)
+                                .transition(revealTransition)
                                 .id(ScrollAnchor.solution)
                                 .onAppear {
                                     withAnimation(motion.reveal) {
@@ -120,137 +138,319 @@ struct SessionScreen: View {
                                     }
                                 }
                         }
-                    } else { inputControls }
+                    } else {
+                        inputControls
+                            .transition(motion.enabled ? .opacity : .identity)
+                    }
 
                     if !isExam && showHint && !question.hint.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            Label("Подсказка", systemImage: "lightbulb").font(.headline)
+                            HStack(spacing: 8) {
+                                Image(systemName: "lightbulb.fill")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(.white)
+                                    .frame(width: 24, height: 24)
+                                    .background(ThemeManager.warning, in: Circle())
+                                Text("Подсказка")
+                                    .font(.subheadline.weight(.semibold))
+                            }
                             RichText(question.hint)
+                                .font(.subheadline)
                         }
-                        .padding(12)
-                        .transition(motion.enabled ? .opacity : .identity)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(14)
+                        .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .transition(revealTransition)
                     }
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 28)
             }
             .scrollDismissesKeyboard(.interactively)
         }
     }
 
+    private var questionTransition: AnyTransition {
+        guard motion.enabled else { return .identity }
+        return .asymmetric(
+            insertion: .move(edge: movingForward ? .trailing : .leading).combined(with: .opacity),
+            removal: .move(edge: movingForward ? .leading : .trailing).combined(with: .opacity)
+        )
+    }
+
+    private var revealTransition: AnyTransition {
+        guard motion.enabled else { return .identity }
+        return .opacity.combined(with: .move(edge: .top))
+    }
+
+    private var resultTransition: AnyTransition {
+        guard motion.enabled else { return .identity }
+        return .asymmetric(
+            insertion: .scale(scale: 0.96, anchor: .top).combined(with: .opacity),
+            removal: .opacity
+        )
+    }
+
     private var questionCard: some View {
         ZStack(alignment: .topLeading) {
-            VStack(alignment: .leading, spacing: 13) {
-                Text(question.topic).font(.title3.bold())
+            VStack(alignment: .leading, spacing: 14) {
+                Text(question.topic)
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(.primary)
                 RichText(question.prompt)
                 if let diagram = question.diagram { DiagramView(diagram: diagram) }
                 AttachmentList(names: question.attachments)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             .id(question.id)
-            .transition(motion.enabled ? .opacity : .identity)
+            .transition(questionTransition)
         }
-        .animation(motion.change, value: question.id)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(16)
-        .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    private func resultTransition(for verdict: Verdict) -> AnyTransition {
-        guard motion.enabled else { return .identity }
-        if verdict == .correct {
-            return .asymmetric(insertion: .scale(scale: 0.96, anchor: .top).combined(with: .opacity),
-                               removal: .opacity)
-        }
-        return .opacity
+        .clipped()
     }
 
     private var examNavigation: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let deadline = session.deadline {
-                TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                    let remaining = max(0, Int(ceil(deadline.timeIntervalSince(timeline.date))))
-                    Label(Duration.seconds(remaining).formatted(.time(pattern: .hourMinuteSecond)), systemImage: "timer")
-                        .monospacedDigit()
-                        .task(id: remaining == 0) { if remaining == 0 { finish() } }
-                }
-            } else {
-                TimelineView(.periodic(from: .now, by: 1)) { timeline in
-                    let seconds = max(0, Int(timeline.date.timeIntervalSince(session.started)))
-                    Label(Duration.seconds(seconds).formatted(.time(pattern: .hourMinuteSecond)), systemImage: "stopwatch")
-                        .monospacedDigit()
-                }
-            }
-            ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    ForEach(session.questions.indices, id: \.self) { index in
-                        let item = session.questions[index]
-                        Button {
-                            move(to: index)
-                        } label: {
-                            Text("\(item.number)").monospacedDigit()
-                                .fontWeight(index == session.index ? .bold : .regular)
-                                .frame(minWidth: 40, minHeight: 40)
-                                .background(ThemeManager.elevated, in: RoundedRectangle(cornerRadius: 8))
+            HStack {
+                if let deadline = session.deadline {
+                    TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                        let remaining = max(0, Int(ceil(deadline.timeIntervalSince(timeline.date))))
+                        HStack(spacing: 6) {
+                            Image(systemName: "timer")
+                                .foregroundStyle(remaining < 300 ? ThemeManager.error : theme.accent)
+                            Text(Duration.seconds(remaining).formatted(.time(pattern: .hourMinuteSecond)))
+                                .monospacedDigit()
+                                .fontWeight(.semibold)
                         }
-                        .accessibilityLabel("Задание \(item.number)")
-                        .accessibilityValue(session.inputs[item.id, default: ""].isEmpty ? "Без ответа" : "Ответ сохранён")
+                        .font(.footnote)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(ThemeManager.surface, in: Capsule())
+                        .task(id: remaining == 0) { if remaining == 0 { finish() } }
+                    }
+                } else {
+                    TimelineView(.periodic(from: .now, by: 1)) { timeline in
+                        let seconds = max(0, Int(timeline.date.timeIntervalSince(session.started)))
+                        HStack(spacing: 6) {
+                            Image(systemName: "stopwatch")
+                                .foregroundStyle(theme.accent)
+                            Text(Duration.seconds(seconds).formatted(.time(pattern: .hourMinuteSecond)))
+                                .monospacedDigit()
+                                .fontWeight(.semibold)
+                        }
+                        .font(.footnote)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(ThemeManager.surface, in: Capsule())
                     }
                 }
-            }.scrollIndicators(.hidden)
+
+                Spacer()
+
+                let answered = session.questions.filter {
+                    !session.inputs[$0.id, default: ""].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                }.count
+                Text("Ответов: \(answered)")
+                    .font(.footnote.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                    .contentTransition(motion.enabled ? .numericText() : .identity)
+                    .animation(motion.change, value: answered)
+            }
+
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(session.questions.indices, id: \.self) { index in
+                            let item = session.questions[index]
+                            let isCurrent = index == session.index
+                            let hasAnswer = !session.inputs[item.id, default: ""].trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+
+                            Button {
+                                move(to: index)
+                            } label: {
+                                Text("\(item.number)")
+                                    .font(.subheadline.monospacedDigit().weight(isCurrent ? .bold : .medium))
+                                    .foregroundStyle(isCurrent ? .white : (hasAnswer ? theme.accent : .primary))
+                                    .frame(minWidth: 38, minHeight: 38)
+                                    .background {
+                                        if isCurrent {
+                                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                                .fill(theme.accent)
+                                                .matchedGeometryEffect(id: "activeExamPill", in: examPillNamespace)
+                                        } else {
+                                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                                .fill(hasAnswer ? theme.accent.opacity(0.14) : ThemeManager.surface)
+                                        }
+                                    }
+                            }
+                            .buttonStyle(PressButtonStyle())
+                            .id(index)
+                            .accessibilityLabel("Задание \(item.number)")
+                            .accessibilityValue(hasAnswer ? "Ответ сохранён" : "Без ответа")
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                .scrollIndicators(.hidden)
+                .onChange(of: session.index) { _, newIndex in
+                    withAnimation(motion.change) {
+                        proxy.scrollTo(newIndex, anchor: .center)
+                    }
+                }
+            }
         }
     }
 
     @ViewBuilder private var inputControls: some View {
+        let letters = ["А", "Б", "В", "Г", "Д", "Е"]
         if session.mode == .choice {
-            ForEach(Array(Set(question.choices)).sorted(), id: \.self) { choice in
-                Button(choice) { grade(choice) }.buttonStyle(PressButtonStyle(appearance: .bordered))
+            let sortedChoices = Array(Set(question.choices)).sorted()
+            VStack(spacing: 10) {
+                ForEach(Array(sortedChoices.enumerated()), id: \.element) { index, choice in
+                    Button {
+                        grade(choice)
+                    } label: {
+                        Row(
+                            title: choice,
+                            badgeText: index < letters.count ? letters[index] : "\(index + 1)",
+                            color: theme.accent,
+                            boldTitle: true,
+                            showsChevron: true
+                        )
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(PressButtonStyle())
+                }
             }
         } else if session.mode == .trueFalse, let proposed = session.choices[question.id] {
-            Text("Предложенный ответ: \(proposed)").font(.headline)
-            HStack {
-                Button("Верно") { gradeJudgement(true, proposed: proposed) }
-                Button("Ошибка") { gradeJudgement(false, proposed: proposed) }
-            }.buttonStyle(PressButtonStyle(appearance: .bordered))
+            VStack(alignment: .leading, spacing: 12) {
+                TelegramCard {
+                    Row(
+                        title: proposed,
+                        subtitle: "Предложенный ответ — верно или ошибка?",
+                        icon: "sparkles",
+                        color: theme.accent,
+                        boldTitle: true
+                    )
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                }
+                HStack(spacing: 10) {
+                    Button {
+                        gradeJudgement(true, proposed: proposed)
+                    } label: {
+                        TelegramActionTile(title: "Верно", icon: "checkmark.circle.fill", tint: ThemeManager.success)
+                    }
+                    .buttonStyle(PressButtonStyle(appearance: .tile))
+
+                    Button {
+                        gradeJudgement(false, proposed: proposed)
+                    } label: {
+                        TelegramActionTile(title: "Ошибка", icon: "xmark.circle.fill", tint: ThemeManager.error)
+                    }
+                    .buttonStyle(PressButtonStyle(appearance: .tile))
+                }
+            }
         } else {
-            if question.kind == .written {
-                TextField("Ваше решение", text: $draft, axis: .vertical)
-                    .lineLimit(4...12).focused($keyboard)
-                    .textFieldStyle(.roundedBorder)
-            } else {
-                TextField("Ваш ответ", text: $draft)
-                    .keyboardType(keyboardType)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .focused($keyboard)
-                    .textFieldStyle(.roundedBorder)
-                    .submitLabel(isExam ? .done : .go)
-                    .onSubmit { isExam ? saveDraft() : grade(draft) }
-            }
-            if invalid {
-                Label("Ожидается: \(question.kind.title.lowercased())", systemImage: "exclamationmark.circle")
-                    .foregroundStyle(ThemeManager.error).font(.footnote)
-            }
-            if !isExam {
-                Button(question.canGrade ? "Проверить" : "Сохранить для самопроверки") { grade(draft) }
+            VStack(alignment: .leading, spacing: 10) {
+                Group {
+                    if question.kind == .written {
+                        TextField("Ваше развёрнутое решение…", text: $draft, axis: .vertical)
+                            .lineLimit(4...12)
+                            .focused($keyboard)
+                    } else {
+                        TextField("Введите ответ (\(question.kind.title.lowercased()))", text: $draft)
+                            .keyboardType(keyboardType)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .focused($keyboard)
+                            .submitLabel(isExam ? .done : .go)
+                            .onSubmit { isExam ? saveDraft() : grade(draft) }
+                    }
+                }
+                .font(.body)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 13)
+                .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(invalid ? ThemeManager.error : (keyboard ? theme.accent.opacity(0.65) : .clear), lineWidth: 1.5)
+                        .animation(motion.change, value: keyboard)
+                        .animation(motion.change, value: invalid)
+                }
+
+                if invalid {
+                    Label("Ожидается формат: \(question.kind.title.lowercased())", systemImage: "exclamationmark.circle.fill")
+                        .foregroundStyle(ThemeManager.error)
+                        .font(.footnote.weight(.medium))
+                        .transition(revealTransition)
+                }
+
+                if !isExam {
+                    Button(question.canGrade ? "Проверить ответ" : "Сохранить для самопроверки") {
+                        grade(draft)
+                    }
                     .buttonStyle(PressButtonStyle(appearance: .primary))
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
             }
         }
+
         if isExam {
-            HStack {
-                Button("Назад") { move(to: session.index - 1) }.disabled(session.index == 0)
-                Spacer()
-                Button("Дальше") { move(to: session.index + 1) }.disabled(session.index + 1 >= session.questions.count)
-            }.buttonStyle(PressButtonStyle(appearance: .bordered))
-            Button("Завершить вариант") { confirmFinish = true }.buttonStyle(PressButtonStyle(appearance: .primary))
+            HStack(spacing: 10) {
+                Button {
+                    move(to: session.index - 1)
+                } label: {
+                    Label("Назад", systemImage: "chevron.left")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PressButtonStyle(appearance: .bordered))
+                .disabled(session.index == 0)
+
+                Button {
+                    move(to: session.index + 1)
+                } label: {
+                    Label("Дальше", systemImage: "chevron.right")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PressButtonStyle(appearance: .bordered))
+                .disabled(session.index + 1 >= session.questions.count)
+            }
+            Button("Завершить вариант") { confirmFinish = true }
+                .buttonStyle(PressButtonStyle(appearance: .primary))
         } else {
             HStack {
                 if !question.hint.isEmpty {
-                    Button("Подсказка") { withAnimation(motion.change) { showHint.toggle() } }
+                    Button {
+                        withAnimation(motion.reveal) { showHint.toggle() }
+                    } label: {
+                        Label(showHint ? "Скрыть подсказку" : "Подсказка", systemImage: "lightbulb")
+                            .font(.subheadline.weight(.medium))
+                    }
+                    .buttonStyle(PressButtonStyle())
                 }
                 Spacer()
-                Button("Пропустить") { advance() }
+                Button {
+                    advance()
+                } label: {
+                    HStack(spacing: 4) {
+                        Text("Пропустить")
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                }
+                .buttonStyle(PressButtonStyle())
             }
+            .padding(.horizontal, 4)
+            .padding(.top, 2)
         }
+
         if isExam {
             Color.clear.frame(height: 0).onChange(of: draft) { _, _ in saveDraft() }
         }
@@ -266,33 +466,97 @@ struct SessionScreen: View {
     }
 
     private func result(_ verdict: Verdict) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            if verdict == .correct {
-                Label("Верно!", systemImage: "checkmark.circle.fill").foregroundStyle(ThemeManager.success)
-            } else if verdict == .incorrect {
-                Label("Неверно", systemImage: "xmark.circle.fill").foregroundStyle(ThemeManager.error)
-            } else {
-                Label("Самопроверка", systemImage: "person.crop.circle.badge.questionmark")
+        let badgeColor: Color
+        let badgeIcon: String
+        let heading: String
+        switch verdict {
+        case .correct:
+            badgeColor = ThemeManager.success
+            badgeIcon = "checkmark"
+            heading = "Верно!"
+        case .incorrect:
+            badgeColor = ThemeManager.error
+            badgeIcon = "xmark"
+            heading = "Неверно"
+        case .selfCheck, .invalid:
+            badgeColor = ThemeManager.warning
+            badgeIcon = "questionmark"
+            heading = "Самопроверка"
+        }
+
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                Image(systemName: badgeIcon)
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(.white)
+                    .frame(width: 32, height: 32)
+                    .background(badgeColor, in: Circle())
+                    .symbolEffect(.bounce, value: lastFeedback?.id)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(heading)
+                        .font(.headline)
+                        .foregroundStyle(badgeColor)
+                    Text("Ваш ответ: \(session.inputs[question.id, default: "—"])")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
             }
-            Text("Ваш ответ: \(session.inputs[question.id, default: "—"])")
-            if question.canGrade { Text("Правильный ответ: \(question.answers.joined(separator: " / "))") }
+
+            if question.canGrade {
+                HStack {
+                    Text("Правильный ответ")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Text(question.answers.joined(separator: " / "))
+                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.primary)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 9)
+                .background(ThemeManager.elevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+
             Button {
                 withAnimation(motion.reveal) { solutionExpanded.toggle() }
             } label: {
-                Label(solutionExpanded ? "Скрыть решение" : "Посмотреть решение",
-                      systemImage: solutionExpanded ? "chevron.up" : "chevron.down")
-                    .contentTransition(motion.enabled ? .opacity : .identity)
+                HStack(spacing: 8) {
+                    Image(systemName: "doc.text.magnifyingglass")
+                    Text(solutionExpanded ? "Скрыть разбор решения" : "Посмотреть решение")
+                        .fontWeight(.medium)
+                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.caption.weight(.bold))
+                        .rotationEffect(.degrees(solutionExpanded ? 180 : 0))
+                }
+                .font(.subheadline)
+                .foregroundStyle(theme.accent)
+                .padding(.vertical, 4)
             }
             .buttonStyle(PressButtonStyle())
-            HStack {
-                Button("Повторить задание") { retry() }.buttonStyle(PressButtonStyle(appearance: .bordered))
-                Spacer()
-                Button("Дальше") { advance() }.buttonStyle(PressButtonStyle(appearance: .primary))
+
+            HStack(spacing: 10) {
+                Button {
+                    retry()
+                } label: {
+                    Text("Повторить")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PressButtonStyle(appearance: .bordered))
+
+                Button {
+                    advance()
+                } label: {
+                    Text(session.index + 1 < session.questions.count ? "Дальше" : "Итоги")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(PressButtonStyle(appearance: .primary))
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 12))
+        .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var inlineSolution: some View {
@@ -303,22 +567,61 @@ struct SessionScreen: View {
             SolutionSteps(question: question)
             Divider()
             Text(question.source).font(.footnote).foregroundStyle(.secondary)
-            if let url = question.sourceURL { Link("Открыть источник", destination: url) }
+            if let url = question.sourceURL {
+                Link("Открыть источник", destination: url)
+                    .font(.footnote.weight(.medium))
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 12))
+        .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var summary: some View {
-        List {
-            Section {
-                Row(title: "Верно", icon: "checkmark.circle", color: ThemeManager.success, detail: "\(session.correct)").groupedRow()
-                Row(title: "Ошибки", icon: "xmark.circle", color: ThemeManager.error, detail: "\(session.errors)").groupedRow()
-                Row(title: "Самопроверка", detail: "\(session.results.values.filter { $0 == .selfCheck }.count)").groupedRow()
+        let total = max(1, session.questions.count)
+        let accuracy = 100 * session.correct / total
+        let selfChecked = session.results.values.filter { $0 == .selfCheck }.count
+
+        return ScrollView {
+            VStack(spacing: 20) {
+                TelegramHeroHeader(
+                    icon: session.errors == 0 ? "checkmark" : "flag.checkered",
+                    avatarColor: session.errors == 0 ? ThemeManager.success : theme.accent,
+                    value: "\(session.correct) / \(session.questions.count)",
+                    statusText: session.errors == 0 ? "Без единой ошибки!" : "Успешность \(accuracy)%",
+                    statusIcon: session.errors == 0 ? "checkmark.circle.fill" : "chart.bar.fill",
+                    statusColor: session.errors == 0 ? ThemeManager.success : theme.accent,
+                    caption: "Тренировка завершена",
+                    captionIcon: "clock",
+                    progress: Double(session.correct) / Double(total)
+                )
+                .smoothAppear(delay: 0.02)
+
+                TelegramCard {
+                    Row(title: "Верные ответы", icon: "checkmark", color: ThemeManager.success, detail: "\(session.correct)", boldTitle: true)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                    TelegramDivider()
+                    Row(title: "Ошибки", icon: "xmark", color: ThemeManager.error, detail: "\(session.errors)", boldTitle: true)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                    if selfChecked > 0 {
+                        TelegramDivider()
+                        Row(title: "Самопроверка", icon: "questionmark", color: ThemeManager.warning, detail: "\(selfChecked)", boldTitle: true)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                    }
+                }
+                .smoothAppear(delay: 0.08)
+
+                Button("Готово") { dismiss() }
+                    .buttonStyle(PressButtonStyle(appearance: .primary))
+                    .smoothAppear(delay: 0.12)
             }
-            Button("Готово") { dismiss() }.groupedRow()
-        }.grouped()
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 28)
+        }
     }
 
     private func prepareQuestion() {
@@ -332,7 +635,7 @@ struct SessionScreen: View {
     private func grade(_ input: String) {
         var next = session
         guard let attempt = next.record(input, for: question, seconds: model.timeOnItem()) else {
-            invalid = true
+            withAnimation(motion.change) { invalid = true }
             return
         }
         post(attempt, session: next)
@@ -377,12 +680,14 @@ struct SessionScreen: View {
     }
 
     private func move(to index: Int) {
-        guard session.questions.indices.contains(index) else { return }
+        guard session.questions.indices.contains(index), index != session.index else { return }
+        movingForward = index > session.index
         var next = session
         if isExam { snapshotExamDraft(in: &next) }
         next.index = index
-        if commit(next) {
-            draft = session.inputs[question.id] ?? ""
+        let nextDraft = next.inputs[next.question.id] ?? ""
+        if commit(next, animation: motion.slide) {
+            draft = nextDraft
             invalid = false
             showHint = false
             solutionExpanded = false
@@ -411,14 +716,18 @@ struct SessionScreen: View {
         if isExam { snapshotExamDraft(in: &next) }
         let attempts = isExam ? next.submit() : []
         if !isExam { next.finished = Date() }
-        if commit(next, attempts: attempts) { keyboard = false }
+        if commit(next, attempts: attempts, animation: motion.reveal) { keyboard = false }
     }
 
     @discardableResult
     private func commit(_ updated: Session, attempts: [Attempt] = [], animation: Animation? = nil) -> Bool {
         do {
             try Repository(context: context).save(session: updated, attempts: attempts)
-            withAnimation(animation) { model.session = updated }
+            if let animation {
+                withAnimation(animation) { model.session = updated }
+            } else {
+                model.session = updated
+            }
             return true
         } catch {
             issue = error.localizedDescription
@@ -439,8 +748,11 @@ private struct SolutionSteps: View {
             Text("Подробное решение отсутствует.").foregroundStyle(.secondary)
         } else {
             ForEach(question.solution.indices, id: \.self) { index in
-                VStack(alignment: .leading, spacing: 7) {
-                    Text("Шаг \(index + 1)").font(.footnote.bold()).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("ШАГ \(index + 1)")
+                        .font(.caption.weight(.bold))
+                        .tracking(0.3)
+                        .foregroundStyle(.secondary)
                     RichText(question.solution[index])
                 }
             }
@@ -450,23 +762,46 @@ private struct SolutionSteps: View {
 
 struct SolutionScreen: View {
     let question: Question
+
     var body: some View {
         List {
             Section {
-                RichText(question.prompt).groupedRow()
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(question.topic)
+                        .font(.headline)
+                    RichText(question.prompt)
+                }
+                .padding(.vertical, 4)
+                .groupedRow()
+
                 if let diagram = question.diagram { DiagramView(diagram: diagram).groupedRow() }
                 AttachmentList(names: question.attachments).groupedRow()
                 if question.canGrade {
-                    Row(title: "Правильный ответ", subtitle: question.answers.joined(separator: " / "),
-                        icon: "checkmark.circle", color: ThemeManager.success).groupedRow()
+                    Row(
+                        title: question.answers.joined(separator: " / "),
+                        subtitle: "Правильный ответ",
+                        icon: "checkmark",
+                        color: ThemeManager.success,
+                        boldTitle: true
+                    )
+                    .groupedRow()
                 }
-            } header: { Text("Задание \(question.number)") }
+            } header: { Text("Задание № \(question.number)") }
+
             Section {
-                SolutionSteps(question: question).groupedRow()
+                SolutionSteps(question: question)
+                    .padding(.vertical, 4)
+                    .groupedRow()
             } header: { Text(SolutionSteps.title(for: question)) }
+
             Section {
-                Text(question.source).groupedRow()
-                if let url = question.sourceURL { Link("Открыть источник", destination: url).groupedRow() }
+                Row(title: question.source, icon: "doc.text", color: ThemeManager.mutedBadge).groupedRow()
+                if let url = question.sourceURL {
+                    Link(destination: url) {
+                        Row(title: "Открыть источник", icon: "safari", isAction: true)
+                    }
+                    .groupedRow()
+                }
             } header: { Text("Источник") }
         }
         .grouped()

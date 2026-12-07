@@ -32,6 +32,8 @@ struct EGEApp: App {
 
 struct RootView: View {
     @Environment(\.modelContext) private var context
+    @EnvironmentObject private var theme: ThemeManager
+    @AppStorage("haptics") private var haptics = true
     @State private var issue: String?
     @State private var selected = Tab.home
     private var motion = AppMotion()
@@ -40,6 +42,7 @@ struct RootView: View {
 
     private var selection: Binding<Tab> {
         Binding(get: { selected }, set: { tab in
+            guard selected != tab else { return }
             withAnimation(motion.change) { selected = tab }
         })
     }
@@ -50,15 +53,18 @@ struct RootView: View {
                 .tabItem { Label("Главная", systemImage: "house.fill") }
                 .tag(Tab.home)
             NavigationStack { TrainingHub() }
-                .tabItem { Label("Тренировка", systemImage: "square.stack.fill") }
+                .tabItem { Label("Тренировка", systemImage: "bolt.horizontal.circle.fill") }
                 .tag(Tab.training)
             NavigationStack { ProgressScreen() }
-                .tabItem { Label("Прогресс", systemImage: "chart.bar.xaxis") }
+                .tabItem { Label("Прогресс", systemImage: "chart.bar.fill") }
                 .tag(Tab.progress)
             NavigationStack { SettingsScreen() }
                 .tabItem { Label("Настройки", systemImage: "gearshape.fill") }
                 .tag(Tab.settings)
         }
+        .sensoryFeedback(.selection, trigger: selected) { _, _ in haptics }
+        .animation(motion.change, value: theme.preset)
+        .animation(motion.change, value: theme.dark)
         .task {
             do { try Repository(context: context).seed() }
             catch { issue = error.localizedDescription }

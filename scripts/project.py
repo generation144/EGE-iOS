@@ -86,7 +86,7 @@ app_config = config_list("app", {
     "GENERATE_INFOPLIST_FILE": "YES", "INFOPLIST_KEY_CFBundleDisplayName": "Подготовка к ЕГЭ",
     "INFOPLIST_KEY_UILaunchScreen_Generation": "YES", "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
     "TARGETED_DEVICE_FAMILY": "1", "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
-    "CODE_SIGN_STYLE": "Automatic", "MARKETING_VERSION": "1.0.1", "CURRENT_PROJECT_VERSION": "2",
+    "CODE_SIGN_STYLE": "Automatic", "MARKETING_VERSION": "1.1", "CURRENT_PROJECT_VERSION": "3",
 }, {"Debug": {}, "Release": {}})
 test_config = config_list("test", {
     "PRODUCT_NAME": "$(TARGET_NAME)", "PRODUCT_BUNDLE_IDENTIFIER": "app.egestudy.native.tests",

@@ -46,86 +46,142 @@ struct ProgressScreen: View {
     }
 
     var body: some View {
+        let uniqueSolved = Set(rows.filter { $0.outcome == Verdict.correct.rawValue }.map(\.questionID)).count
+
         List {
             Section {
-                Row(title: "Решено заданий", icon: "checklist", detail: "\(Set(rows.map(\.questionID)).count)", animatesDetail: true).groupedRow()
-                Row(title: "Правильные ответы", icon: "checkmark", detail: "\(stats.correct)", animatesDetail: true).groupedRow()
-                Row(title: "Ошибки", icon: "xmark", detail: "\(stats.errors)", animatesDetail: true).groupedRow()
-                Row(title: "Успешность", icon: "percent", detail: stats.accuracyText, animatesDetail: true).groupedRow()
-                Row(title: "Время подготовки", icon: "clock", detail: "\(stats.minutes) мин", animatesDetail: true).groupedRow()
-                Row(title: "Дней занятий", icon: "calendar", detail: "\(stats.days.count)", animatesDetail: true).groupedRow()
-            } header: { Text("Результаты") }
+                TelegramHeroHeader(
+                    icon: "chart.bar.fill",
+                    avatarColor: theme.accent,
+                    value: "\(uniqueSolved)",
+                    statusText: stats.correct + stats.errors == 0 ? "Начните первую тренировку" : "Успешность \(stats.accuracyText)",
+                    statusIcon: "checkmark.circle.fill",
+                    statusColor: ThemeManager.success,
+                    caption: "Серия \(stats.streak) дн. · \(stats.minutes) мин в фокусе",
+                    captionIcon: "flame.fill"
+                )
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+            }
+
+            Section {
+                Row(title: "Уникальных заданий", icon: "checklist", color: ThemeManager.telegramBlue, detail: "\(Set(rows.map(\.questionID)).count)", animatesDetail: true).groupedRow()
+                Row(title: "Верные ответы", icon: "checkmark", color: ThemeManager.success, detail: "\(stats.correct)", animatesDetail: true).groupedRow()
+                Row(title: "Ошибки", icon: "xmark", color: ThemeManager.error, detail: "\(stats.errors)", animatesDetail: true).groupedRow()
+                Row(title: "Время подготовки", icon: "clock.fill", color: ThemeManager.warning, detail: "\(stats.minutes) мин", animatesDetail: true).groupedRow()
+                Row(title: "Активных дней", icon: "calendar", color: ThemeManager.skyColor, detail: "\(stats.days.count)", animatesDetail: true).groupedRow()
+            } header: { Text("Общая статистика") }
+
             Section {
                 Chart(lastDays.suffix(14), id: \.self) { day in
-                    BarMark(x: .value("День", day, unit: .day),
-                            y: .value("Верно", stats.days[day, default: []].filter { $0.outcome == Verdict.correct.rawValue }.count))
-                    .foregroundStyle(theme.accent)
+                    let dayCorrect = stats.days[day, default: []].filter { $0.outcome == Verdict.correct.rawValue }.count
+                    BarMark(
+                        x: .value("День", day, unit: .day),
+                        y: .value("Верно", chartRevealed || !motion.enabled ? dayCorrect : 0)
+                    )
+                    .foregroundStyle(theme.accent.gradient)
+                    .cornerRadius(4)
                 }
-                .frame(height: 130)
-                .opacity(chartRevealed || !motion.enabled ? 1 : 0)
+                .frame(height: 140)
+                .padding(.vertical, 6)
                 .onAppear {
                     guard !chartRevealed else { return }
-                    withAnimation(motion.change) { chartRevealed = true }
+                    withAnimation(motion.reveal) { chartRevealed = true }
                 }
                 .groupedRow()
-            } header: { Text("Правильные ответы за 14 дней") }
+            } header: { Text("Динамика за 14 дней") }
 
             Section {
                 ScrollView(.horizontal) {
-                    LazyHGrid(rows: Array(repeating: GridItem(.fixed(19), spacing: 5), count: 7), spacing: 5) {
+                    LazyHGrid(rows: Array(repeating: GridItem(.fixed(20), spacing: 5), count: 7), spacing: 5) {
                         ForEach(lastDays, id: \.self) { day in
                             let count = stats.days[day]?.count ?? 0
-                            Button { selected = day } label: {
-                                RoundedRectangle(cornerRadius: 4)
-                                    .fill(count == 0 ? ThemeManager.elevated : theme.accent.opacity(min(1, Double(count) / 8 + 0.25)))
+                            let isSelected = selected == day
+                            Button {
+                                withAnimation(motion.change) { selected = day }
+                            } label: {
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    .fill(count == 0 ? ThemeManager.elevated : theme.accent.opacity(min(1, Double(count) / 8 + 0.28)))
                                     .overlay {
-                                        RoundedRectangle(cornerRadius: 4)
-                                            .strokeBorder(Color.primary, lineWidth: 1.5)
-                                            .opacity(selected == day ? 1 : 0)
+                                        RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                            .strokeBorder(Color.primary, lineWidth: 1.6)
+                                            .opacity(isSelected ? 1 : 0)
                                     }
-                                    .animation(motion.change, value: selected == day)
-                                    .frame(width: 19, height: 19)
+                                    .scaleEffect(isSelected && motion.enabled ? 1.06 : 1)
+                                    .animation(motion.change, value: isSelected)
+                                    .frame(width: 20, height: 20)
                             }
                             .buttonStyle(PressButtonStyle())
-                            .accessibilityAddTraits(selected == day ? .isSelected : [])
+                            .accessibilityAddTraits(isSelected ? .isSelected : [])
                             .accessibilityLabel(day.formatted(date: .complete, time: .omitted))
                             .accessibilityValue("\(count) попыток")
                         }
-                    }.padding(.vertical, 6)
-                }.groupedRow()
-                if let items = stats.days[selected] {
+                    }
+                    .padding(.vertical, 8)
+                }
+                .scrollIndicators(.hidden)
+                .groupedRow()
+
+                if let items = stats.days[selected], !items.isEmpty {
                     ForEach(items) { row in
                         if let attempt = row.attempt {
                             NavigationLink { SolutionScreen(question: attempt.question) } label: {
-                                Row(title: attempt.question.topic, subtitle: attempt.question.subject.title,
-                                    detail: attempt.input)
-                            }.groupedRow()
+                                let ok = attempt.verdict == .correct
+                                Row(
+                                    title: "№ \(attempt.question.number) · \(attempt.question.topic)",
+                                    subtitle: "\(attempt.question.subject.shortTitle) · ответ: \(attempt.input)",
+                                    icon: ok ? "checkmark" : (attempt.verdict == .incorrect ? "xmark" : "questionmark"),
+                                    color: ok ? ThemeManager.success : (attempt.verdict == .incorrect ? ThemeManager.error : ThemeManager.warning),
+                                    detail: attempt.date.formatted(date: .omitted, time: .shortened),
+                                    boldTitle: true
+                                )
+                            }
+                            .groupedRow()
                         }
                     }
                 } else {
-                    Text("Попыток за день нет").foregroundStyle(.secondary).groupedRow()
+                    Row(title: "Попыток за выбранный день нет", icon: "moon.zzz.fill", color: ThemeManager.mutedBadge)
+                        .groupedRow()
                 }
-            } header: { Text(selected.formatted(date: .abbreviated, time: .omitted)) }
+            } header: { Text("Активность · \(selected.formatted(date: .abbreviated, time: .omitted))") }
+
             Section {
                 ForEach(Subject.allCases) { subject in
                     let subjectStats = StudyStats(rows.filter { $0.subject == subject.rawValue })
-                    Row(title: subject.title, icon: subject.icon, color: subject.color,
-                        detail: subjectStats.accuracyText, animatesDetail: true).groupedRow()
+                    Row(
+                        title: subject.title,
+                        badgeText: subject.monogram,
+                        color: subject.color,
+                        detail: subjectStats.accuracyText,
+                        animatesDetail: true,
+                        boldTitle: true
+                    )
+                    .groupedRow()
                 }
-            } header: { Text("По предметам") }
+            } header: { Text("Точность по предметам") }
+
             Section {
                 let topics = Dictionary(grouping: rows.filter { $0.outcome == Verdict.incorrect.rawValue }.compactMap(\.attempt),
                                         by: { $0.question.topic })
-                ForEach(topics.keys.sorted { topics[$0, default: []].count > topics[$1, default: []].count }.prefix(5), id: \.self) { topic in
-                    Row(title: topic, detail: "\(topics[topic, default: []].count)").groupedRow()
+                let ranked = topics.keys.sorted { topics[$0, default: []].count > topics[$1, default: []].count }.prefix(5)
+                ForEach(Array(ranked), id: \.self) { topic in
+                    Row(
+                        title: topic,
+                        icon: "exclamationmark",
+                        color: ThemeManager.coralColor,
+                        detail: "\(topics[topic, default: []].count)"
+                    )
+                    .groupedRow()
                 }
                 NavigationLink { MistakesScreen() } label: {
-                    Row(title: "История ошибок", icon: "arrow.counterclockwise")
-                }.groupedRow()
+                    Row(title: "Открыть работу над ошибками", icon: "arrow.counterclockwise", isAction: true)
+                }
+                .groupedRow()
             } header: { Text("Сложные темы") }
         }
         .grouped()
         .navigationTitle("Прогресс")
+        .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.selection, trigger: selected) { _, _ in haptics }
     }
 }
@@ -135,12 +191,15 @@ struct MistakesScreen: View {
     let number: Int?
     let year: Int?
     @Environment(\.modelContext) private var context
+    @AppStorage("haptics") private var haptics = true
     @Query(filter: #Predicate<AttemptRow> { $0.outcome == "incorrect" }, sort: \AttemptRow.date, order: .reverse)
     private var rows: [AttemptRow]
     @Query(filter: #Predicate<StoredValue> { $0.key == "reviews" }) private var values: [StoredValue]
     @State private var filter: Subject?
     @State private var filterNumber = 0
+    @State private var replayQuestion: Question?
     @State private var issue: String?
+    private var motion = AppMotion()
 
     init(subject: Subject? = nil, number: Int? = nil, year: Int? = nil) {
         self.subject = subject
@@ -165,62 +224,130 @@ struct MistakesScreen: View {
             let state = reviews[$0.question.id]
             return state?.mastered != true && (state?.due ?? .distantPast) <= Date()
         }.sorted { $0.date < $1.date }
+
         List {
             if subject == nil || number == nil {
                 Section {
                     if subject == nil {
-                        Picker("Предмет", selection: $filter) {
-                            Text("Все").tag(nil as Subject?)
+                        Picker("Предмет", selection: Binding(get: { filter }, set: { next in
+                            withAnimation(motion.change) {
+                                filter = next
+                                filterNumber = 0
+                            }
+                        })) {
+                            Text("Все предметы").tag(nil as Subject?)
                             ForEach(Subject.allCases) { Text($0.title).tag(Optional($0)) }
-                        }.groupedRow()
-                        .onChange(of: filter) { _, _ in filterNumber = 0 }
+                        }
+                        .groupedRow()
                     }
                     if number == nil {
-                        Picker("Номер", selection: $filterNumber) {
-                            Text("Все").tag(0)
+                        Picker("Номер", selection: Binding(get: { filterNumber }, set: { next in
+                            withAnimation(motion.change) { filterNumber = next }
+                        })) {
+                            Text("Все номера").tag(0)
                             ForEach(Array(Set(attempts.map { $0.question.number })).sorted(), id: \.self) {
-                                Text("\($0)").tag($0)
+                                Text("№ \($0)").tag($0)
                             }
-                        }.groupedRow()
+                        }
+                        .groupedRow()
+                    }
+                } header: { Text("Фильтр") }
+            }
+
+            if !due.isEmpty || !unique.isEmpty {
+                Section {
+                    if !due.isEmpty {
+                        NavigationLink {
+                            SessionScreen(session: Session(title: "Повторение ошибок", mode: .direct, questions: due.map(\.question)))
+                        } label: {
+                            Row(
+                                title: "Повторить по расписанию",
+                                subtitle: "Интервальное повторение на сегодня",
+                                icon: "clock.fill",
+                                color: ThemeManager.success,
+                                detail: "\(due.count)",
+                                animatesDetail: true,
+                                boldTitle: true
+                            )
+                        }
+                        .groupedRow()
+                    }
+                    if !unique.isEmpty {
+                        NavigationLink {
+                            SessionScreen(session: Session(title: "Работа над ошибками", mode: .direct, questions: unique.map(\.question)))
+                        } label: {
+                            Row(title: "Прорешать все ошибки (\(unique.count))", icon: "play.circle.fill", isAction: true)
+                        }
+                        .groupedRow()
                     }
                 }
             }
-            if !due.isEmpty {
-                Section {
-                    NavigationLink {
-                        SessionScreen(session: Session(title: "Повторение ошибок", mode: .direct, questions: due.map(\.question)))
-                    } label: {
-                        Row(title: "Повторить сегодня", icon: "clock", detail: "\(due.count)")
-                    }.groupedRow()
-                }
-            }
+
             Section {
-                if filtered.isEmpty { Text("Ошибок пока нет").foregroundStyle(.secondary).groupedRow() }
+                if filtered.isEmpty {
+                    Row(
+                        title: "Ошибок пока нет",
+                        subtitle: "Все решённые задания в этой категории выполнены верно",
+                        icon: "checkmark",
+                        color: ThemeManager.success
+                    )
+                    .groupedRow()
+                }
                 ForEach(filtered) { attempt in
-                    let review = reviews[attempt.question.id]
-                    Menu {
-                        Button(review?.mastered == true ? "Вернуть в повторение" : "Отметить «Усвоено»") {
-                            toggleMastered(attempt.question.id)
-                        }
-                    } label: {
-                        Label(review?.mastered == true ? "Усвоено" : "Статус повторения", systemImage: "ellipsis.circle")
-                    }.groupedRow()
+                    let mastered = reviews[attempt.question.id]?.mastered == true
                     NavigationLink {
                         SolutionScreen(question: attempt.question)
                     } label: {
-                        Row(title: "№ \(attempt.question.number) · \(attempt.question.topic)",
-                            subtitle: "Ответ: \(attempt.input) · \(attempt.date.formatted(date: .abbreviated, time: .omitted))")
-                    }.groupedRow()
-                    NavigationLink {
-                        SessionScreen(session: Session(title: attempt.question.topic, mode: .direct, questions: [attempt.question]))
-                    } label: {
-                        Label("Решить повторно", systemImage: "arrow.counterclockwise")
-                    }.groupedRow()
+                        Row(
+                            title: "№ \(attempt.question.number) · \(attempt.question.topic)",
+                            subtitle: "Ответ: \(attempt.input) · \(mastered ? "Усвоено" : "К повторению")",
+                            icon: mastered ? "checkmark" : "xmark",
+                            color: mastered ? ThemeManager.success : ThemeManager.error,
+                            detail: attempt.date.formatted(date: .abbreviated, time: .omitted),
+                            boldTitle: true
+                        )
+                    }
+                    .swipeActions(edge: .trailing) {
+                        Button(mastered ? "Вернуть" : "Усвоено", systemImage: mastered ? "arrow.uturn.backward" : "checkmark.circle.fill") {
+                            toggleMastered(attempt.question.id)
+                        }
+                        .tint(mastered ? ThemeManager.warning : ThemeManager.success)
+                    }
+                    .swipeActions(edge: .leading) {
+                        Button("Решить", systemImage: "play.fill") {
+                            replayQuestion = attempt.question
+                        }
+                        .tint(ThemeManager.telegramBlue)
+                    }
+                    .contextMenu {
+                        Button {
+                            replayQuestion = attempt.question
+                        } label: {
+                            Label("Решить повторно", systemImage: "arrow.counterclockwise")
+                        }
+                        Button {
+                            toggleMastered(attempt.question.id)
+                        } label: {
+                            Label(mastered ? "Вернуть в повторение" : "Отметить «Усвоено»",
+                                  systemImage: mastered ? "arrow.uturn.backward" : "checkmark.circle")
+                        }
+                    }
+                    .groupedRow()
                 }
-            } header: { Text("История") }
+            } header: { Text("История ошибок") } footer: {
+                if !filtered.isEmpty {
+                    Text("Смахните строку влево, чтобы отметить задание усвоенным, или вправо — чтобы решить повторно.")
+                }
+            }
         }
         .grouped()
         .navigationTitle("Работа над ошибками")
+        .navigationBarTitleDisplayMode(.inline)
+        .sensoryFeedback(.selection, trigger: filter) { _, _ in haptics }
+        .sensoryFeedback(.selection, trigger: filterNumber) { _, _ in haptics }
+        .navigationDestination(item: $replayQuestion) { question in
+            SessionScreen(session: Session(title: question.topic, mode: .direct, questions: [question]))
+        }
         .modifier(ErrorNotice(issue: $issue))
     }
 
@@ -228,7 +355,10 @@ struct MistakesScreen: View {
         var next = reviews
         next[id, default: ReviewState()].mastered.toggle()
         let store = Repository(context: context)
-        do { try store.transact { try store.set("reviews", next) } }
-        catch { issue = error.localizedDescription }
+        do {
+            try withAnimation(motion.change) {
+                try store.transact { try store.set("reviews", next) }
+            }
+        } catch { issue = error.localizedDescription }
     }
 }

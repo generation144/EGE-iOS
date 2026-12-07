@@ -18,7 +18,7 @@ struct RichText: View {
                             .textSelection(.enabled)
                             .padding(10)
                     }
-                    .background(ThemeManager.elevated, in: RoundedRectangle(cornerRadius: 8))
+                    .background(ThemeManager.elevated, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
                 } else {
                     let line = parts[index].trimmingCharacters(in: .newlines)
                     if !line.isEmpty { textBlock(line) }
@@ -52,7 +52,7 @@ struct RichText: View {
                 }
                 .padding(.horizontal, 10)
             }
-            .background(ThemeManager.elevated, in: RoundedRectangle(cornerRadius: 8))
+            .background(ThemeManager.elevated, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
             if !trailing.isEmpty { Text(render(trailing)).textSelection(.enabled) }
         } else {
             Text(render(text)).textSelection(.enabled)

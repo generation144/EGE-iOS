@@ -5,14 +5,17 @@ struct AppMotion: DynamicProperty {
     @AppStorage("animations") private var animations = true
 
     var enabled: Bool { animations && !reduceMotion }
-    var press: Animation? { enabled ? .spring(duration: 0.19, bounce: 0.10) : nil }
-    var change: Animation? { enabled ? .smooth(duration: 0.22) : nil }
-    var reveal: Animation? { enabled ? .smooth(duration: 0.30) : nil }
-    var result: Animation? { enabled ? .snappy(duration: 0.29, extraBounce: 0.02) : nil }
+    var press: Animation? { enabled ? .spring(response: 0.22, dampingFraction: 0.78) : nil }
+    var tilePress: Animation? { enabled ? .spring(response: 0.25, dampingFraction: 0.72) : nil }
+    var change: Animation? { enabled ? .spring(response: 0.34, dampingFraction: 0.86) : nil }
+    var slide: Animation? { enabled ? .spring(response: 0.38, dampingFraction: 0.85) : nil }
+    var reveal: Animation? { enabled ? .spring(response: 0.40, dampingFraction: 0.84) : nil }
+    var result: Animation? { enabled ? .spring(response: 0.36, dampingFraction: 0.76) : nil }
+    var hero: Animation? { enabled ? .spring(response: 0.46, dampingFraction: 0.82) : nil }
 }
 
 struct PressButtonStyle: ButtonStyle {
-    enum Appearance { case plain, bordered, primary }
+    enum Appearance { case plain, tile, bordered, primary }
     let appearance: Appearance
 
     @Environment(\.isEnabled) private var isEnabled
@@ -23,26 +26,78 @@ struct PressButtonStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let pressed = configuration.isPressed && isEnabled
-        if appearance == .plain {
+        switch appearance {
+        case .plain:
             configuration.label
-                .scaleEffect(pressed && motion.enabled ? 0.98 : 1)
-                .opacity(pressed && motion.enabled ? 0.82 : 1)
+                .contentShape(Rectangle())
+                .scaleEffect(pressed && motion.enabled ? 0.975 : 1)
+                .opacity(pressed && motion.enabled ? 0.80 : 1)
                 .animation(motion.press, value: pressed)
-        } else {
+        case .tile:
+            configuration.label
+                .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .scaleEffect(pressed && motion.enabled ? 0.94 : 1)
+                .opacity(pressed && motion.enabled ? 0.86 : 1)
+                .animation(motion.tilePress, value: pressed)
+        case .bordered:
             configuration.label
                 .font(.subheadline.weight(.semibold))
                 .multilineTextAlignment(.center)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .frame(minHeight: 44)
-                .foregroundStyle(appearance == .primary ? Color.black : theme.accent)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .frame(minHeight: 46)
+                .foregroundStyle(theme.accent)
                 .background(
-                    appearance == .primary ? theme.accent : theme.accent.opacity(0.13),
-                    in: RoundedRectangle(cornerRadius: 9)
+                    theme.accent.opacity(0.15),
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                 )
-                .opacity(isEnabled ? (pressed && motion.enabled ? 0.87 : 1) : 0.45)
+                .opacity(isEnabled ? (pressed && motion.enabled ? 0.84 : 1) : 0.42)
+                .scaleEffect(pressed && motion.enabled ? 0.965 : 1)
+                .animation(motion.press, value: pressed)
+        case .primary:
+            configuration.label
+                .font(.body.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .foregroundStyle(Color.white)
+                .background(
+                    theme.accent,
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+                .shadow(color: isEnabled ? theme.accent.opacity(0.24) : .clear, radius: 10, y: 4)
+                .opacity(isEnabled ? (pressed && motion.enabled ? 0.88 : 1) : 0.42)
                 .scaleEffect(pressed && motion.enabled ? 0.97 : 1)
                 .animation(motion.press, value: pressed)
         }
+    }
+}
+
+private struct SmoothAppearModifier: ViewModifier {
+    let delay: Double
+    private var motion = AppMotion()
+    @State private var visible = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(visible || !motion.enabled ? 1 : 0)
+            .offset(y: visible || !motion.enabled ? 0 : 10)
+            .onAppear {
+                guard !visible else { return }
+                if motion.enabled {
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.85).delay(delay)) {
+                        visible = true
+                    }
+                } else {
+                    visible = true
+                }
+            }
+    }
+}
+
+extension View {
+    func smoothAppear(delay: Double = 0) -> some View {
+        modifier(SmoothAppearModifier(delay: delay))
     }
 }
