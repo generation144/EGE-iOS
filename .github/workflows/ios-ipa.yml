@@ -1,0 +1,48 @@
+name: Build iOS IPA
+
+on:
+  push:
+    paths:
+      - '.github/workflows/ios-ipa.yml'
+      - 'App/**'
+      - 'Core/**'
+      - 'Domain/**'
+      - 'EGE.xcodeproj/**'
+      - 'Features/**'
+      - 'Resources/**'
+      - 'scripts/build-ipa.sh'
+  workflow_dispatch:
+    inputs:
+      distribution:
+        description: 'Signing and distribution'
+        type: choice
+        options:
+          - unsigned
+          - development
+          - ad-hoc
+        default: unsigned
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show Xcode version
+        run: xcodebuild -version
+      - name: Build IPA for iPhone
+        env:
+          IPA_DISTRIBUTION: ${{ inputs.distribution || 'unsigned' }}
+          IOS_SIGNING_P12_BASE64: ${{ (inputs.distribution == 'development' || inputs.distribution == 'ad-hoc') && secrets.IOS_SIGNING_P12_BASE64 || '' }}
+          IOS_SIGNING_P12_PASSWORD: ${{ (inputs.distribution == 'development' || inputs.distribution == 'ad-hoc') && secrets.IOS_SIGNING_P12_PASSWORD || '' }}
+          IOS_PROFILE_BASE64: ${{ (inputs.distribution == 'development' || inputs.distribution == 'ad-hoc') && secrets.IOS_PROFILE_BASE64 || '' }}
+        run: bash scripts/build-ipa.sh
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: EGE-${{ inputs.distribution || 'unsigned' }}
+          path: build/ipa/*.ipa
+          if-no-files-found: error

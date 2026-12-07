@@ -1,0 +1,460 @@
+// !$*UTF8*$!
+{
+  archiveVersion = 1;
+  classes = {};
+  objectVersion = 56;
+  objects = {
+    19BB100ECD43155F61B76983 = {
+      isa = PBXBuildFile;
+      fileRef = 210D8FD694223E47367A3F4F;
+    };
+    21DB124086DBD16E4391CBE1 = {
+      isa = PBXBuildFile;
+      fileRef = 92AA2ABE00BC60A1F70F8A32;
+    };
+    30B50CFE87381E55F16E9176 = {
+      isa = PBXBuildFile;
+      fileRef = 5B3724D0C291866B90D42D2B;
+    };
+    334136DDF3DCA3EDD1D79F38 = {
+      isa = PBXBuildFile;
+      fileRef = 54AAF5518BEA6D0F699E6EA2;
+    };
+    37A3FA1D409F58409EADBE86 = {
+      isa = PBXBuildFile;
+      fileRef = 6D9D67048FB3058328118C51;
+    };
+    3FBFE76D6840AC867A7878BA = {
+      isa = PBXBuildFile;
+      fileRef = 07EB53B152C25222BF5777A8;
+    };
+    42B5D757DC8DA81FFDCD7E04 = {
+      isa = PBXBuildFile;
+      fileRef = A286B2BF8EF17B5B17DB393F;
+    };
+    47A8F1E6136C43286F8E01E8 = {
+      isa = PBXBuildFile;
+      fileRef = 3D98C3CFF4A0F808E9459AC7;
+    };
+    50E7B404156C0B34FF7524DE = {
+      isa = PBXBuildFile;
+      fileRef = 438516A09D2BE04ED7CD18AA;
+    };
+    55EB986A253646F2BF5CF407 = {
+      isa = PBXBuildFile;
+      fileRef = EA1F4279E2E8E60BE8DC0E19;
+    };
+    5875DBA98C9EBD038DCE375D = {
+      isa = PBXBuildFile;
+      fileRef = 508E765218D62A292897772E;
+    };
+    595B2294C8DDF30438CCBAB5 = {
+      isa = PBXBuildFile;
+      fileRef = 3A2D1BFF04D773A7B17952C4;
+    };
+    5A1E6AC0DFBDE5DF63966A82 = {
+      isa = PBXBuildFile;
+      fileRef = 7426F225697E2487ABD1CC83;
+    };
+    62176475E0DA1A76DF99F8D4 = {
+      isa = PBXBuildFile;
+      fileRef = FABFA9A19DA35F84B54174D1;
+    };
+    70170BB7402061632B98739F = {
+      isa = PBXBuildFile;
+      fileRef = 2E3A1668D91267CA3FE2D5F0;
+    };
+    7BD999B7FC0B998AFFB50FD3 = {
+      isa = PBXBuildFile;
+      fileRef = C0D719472BD919B396B53063;
+    };
+    8522CEB8216C66819863B4AF = {
+      isa = PBXBuildFile;
+      fileRef = BBF7FB75AE3A82200122740C;
+    };
+    88963911A46ED8E36E9FC613 = {
+      isa = PBXBuildFile;
+      fileRef = 4F0CADBD9365356B7309464F;
+    };
+    8A95CF5F674F0002752A4B78 = {
+      isa = PBXBuildFile;
+      fileRef = 8BF729FFE074CAEE622C0292;
+    };
+    8ECB9569CCFE9D758D185542 = {
+      isa = PBXBuildFile;
+      fileRef = 497FC08330827052214C18D3;
+    };
+    8F0855EC748A8BE755911723 = {
+      isa = PBXBuildFile;
+      fileRef = 39A5C1510A65C26FA18DFF48;
+    };
+    B3F0D6999F486B8E092B7A4D = {
+      isa = PBXBuildFile;
+      fileRef = BB8B374FC51F88755D524C94;
+    };
+    C1831B592B310F585D5AE471 = {
+      isa = PBXBuildFile;
+      fileRef = 825F4F0F384BB87520CC1E88;
+    };
+    C2CCFD241A16E367B2447322 = {
+      isa = PBXBuildFile;
+      fileRef = 83F19B5E77486930B98EE87F;
+    };
+    D247697945F8C74BF407D826 = {
+      isa = PBXBuildFile;
+      fileRef = F6915520D72E48BBC40BC42C;
+    };
+    EF720029FBA18FC34B56C136 = {
+      isa = PBXBuildFile;
+      fileRef = 2D91C52C03DA850236815C96;
+    };
+    F8416052984243AEC450297F = {
+      isa = PBXContainerItemProxy;
+      containerPortal = 244210E48437B6556980A702;
+      proxyType = 1;
+      remoteGlobalIDString = A172CEDCAE47474B615C54D5;
+      remoteInfo = EGE;
+    };
+    07EB53B152C25222BF5777A8 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "ImportService.swift";
+      sourceTree = "<group>";
+    };
+    210D8FD694223E47367A3F4F = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "EGETests.swift";
+      sourceTree = "<group>";
+    };
+    2659CBA63CCFC67B0D249EDE = {
+      isa = PBXFileReference;
+      explicitFileType = wrapper.cfbundle;
+      path = EGETests.xctest;
+      sourceTree = BUILT_PRODUCTS_DIR;
+    };
+    2D91C52C03DA850236815C96 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "ComputingVariant.swift";
+      sourceTree = "<group>";
+    };
+    2E3A1668D91267CA3FE2D5F0 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Seed.swift";
+      sourceTree = "<group>";
+    };
+    39A5C1510A65C26FA18DFF48 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Theme.swift";
+      sourceTree = "<group>";
+    };
+    3A2D1BFF04D773A7B17952C4 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Settings.swift";
+      sourceTree = "<group>";
+    };
+    3D98C3CFF4A0F808E9459AC7 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "RichText.swift";
+      sourceTree = "<group>";
+    };
+    438516A09D2BE04ED7CD18AA = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Persistence.swift";
+      sourceTree = "<group>";
+    };
+    497FC08330827052214C18D3 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Specifications.swift";
+      sourceTree = "<group>";
+    };
+    4F0CADBD9365356B7309464F = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "DiagramView.swift";
+      sourceTree = "<group>";
+    };
+    508E765218D62A292897772E = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "MathVariant.swift";
+      sourceTree = "<group>";
+    };
+    54AAF5518BEA6D0F699E6EA2 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Exam.swift";
+      sourceTree = "<group>";
+    };
+    5B3724D0C291866B90D42D2B = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Theory.swift";
+      sourceTree = "<group>";
+    };
+    6D9D67048FB3058328118C51 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Statistics.swift";
+      sourceTree = "<group>";
+    };
+    7426F225697E2487ABD1CC83 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "RussianVariant.swift";
+      sourceTree = "<group>";
+    };
+    825F4F0F384BB87520CC1E88 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Training.swift";
+      sourceTree = "<group>";
+    };
+    83F19B5E77486930B98EE87F = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "ImportParser.swift";
+      sourceTree = "<group>";
+    };
+    8BF729FFE074CAEE622C0292 = {
+      isa = PBXFileReference;
+      lastKnownFileType = folder.assetcatalog;
+      path = Assets.xcassets;
+      sourceTree = "<group>";
+    };
+    92AA2ABE00BC60A1F70F8A32 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Bank.swift";
+      sourceTree = "<group>";
+    };
+    A286B2BF8EF17B5B17DB393F = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "InlineMath.swift";
+      sourceTree = "<group>";
+    };
+    BB8B374FC51F88755D524C94 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Session.swift";
+      sourceTree = "<group>";
+    };
+    BBF7FB75AE3A82200122740C = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "SessionScreen.swift";
+      sourceTree = "<group>";
+    };
+    C0D719472BD919B396B53063 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "EGEApp.swift";
+      sourceTree = "<group>";
+    };
+    C64ABEFD0E7C8B84C99AAF75 = {
+      isa = PBXFileReference;
+      explicitFileType = wrapper.application;
+      path = EGE.app;
+      sourceTree = BUILT_PRODUCTS_DIR;
+    };
+    EA1F4279E2E8E60BE8DC0E19 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "ImportScreen.swift";
+      sourceTree = "<group>";
+    };
+    F6915520D72E48BBC40BC42C = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "RussianVariantTwo.swift";
+      sourceTree = "<group>";
+    };
+    FABFA9A19DA35F84B54174D1 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "Home.swift";
+      sourceTree = "<group>";
+    };
+    1CBE9FAD9D1259E25ECBBEB3 = {
+      isa = PBXFrameworksBuildPhase;
+      files = ();
+      buildActionMask = 2147483647;
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    49437234D5065FDA996CF015 = {
+      isa = PBXFrameworksBuildPhase;
+      files = ();
+      buildActionMask = 2147483647;
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    0A3E27B8CA818264D75C8D81 = {
+      isa = PBXGroup;
+      children = (C64ABEFD0E7C8B84C99AAF75, 2659CBA63CCFC67B0D249EDE,);
+      name = Products;
+      sourceTree = "<group>";
+    };
+    0D6E4079E36703EBD37C0072 = {
+      isa = PBXGroup;
+      children = (FD05F3CC1DE44A2DCEB520D9, 322C001E02CC985515525D2C, A94F05A5266815832CABF7DA, 473CBBD5CDE7ABFF1B0FAA24, F91EFA879F020D81BA777BD7, 21432E95A6748106F6954C8A, 0A3E27B8CA818264D75C8D81,);
+      sourceTree = "<group>";
+    };
+    21432E95A6748106F6954C8A = {
+      isa = PBXGroup;
+      children = (8BF729FFE074CAEE622C0292,);
+      path = "Resources";
+      sourceTree = "<group>";
+    };
+    322C001E02CC985515525D2C = {
+      isa = PBXGroup;
+      children = (4F0CADBD9365356B7309464F, 438516A09D2BE04ED7CD18AA, 3D98C3CFF4A0F808E9459AC7, 39A5C1510A65C26FA18DFF48,);
+      path = "Core";
+      sourceTree = "<group>";
+    };
+    473CBBD5CDE7ABFF1B0FAA24 = {
+      isa = PBXGroup;
+      children = (54AAF5518BEA6D0F699E6EA2, FABFA9A19DA35F84B54174D1, EA1F4279E2E8E60BE8DC0E19, BBF7FB75AE3A82200122740C, 3A2D1BFF04D773A7B17952C4, 6D9D67048FB3058328118C51, 5B3724D0C291866B90D42D2B, 825F4F0F384BB87520CC1E88,);
+      path = "Features";
+      sourceTree = "<group>";
+    };
+    A94F05A5266815832CABF7DA = {
+      isa = PBXGroup;
+      children = (92AA2ABE00BC60A1F70F8A32, 2D91C52C03DA850236815C96, 83F19B5E77486930B98EE87F, 07EB53B152C25222BF5777A8, A286B2BF8EF17B5B17DB393F, 508E765218D62A292897772E, 7426F225697E2487ABD1CC83, F6915520D72E48BBC40BC42C, 2E3A1668D91267CA3FE2D5F0, BB8B374FC51F88755D524C94, 497FC08330827052214C18D3,);
+      path = "Domain";
+      sourceTree = "<group>";
+    };
+    F91EFA879F020D81BA777BD7 = {
+      isa = PBXGroup;
+      children = (210D8FD694223E47367A3F4F,);
+      path = "Tests";
+      sourceTree = "<group>";
+    };
+    FD05F3CC1DE44A2DCEB520D9 = {
+      isa = PBXGroup;
+      children = (C0D719472BD919B396B53063,);
+      path = "App";
+      sourceTree = "<group>";
+    };
+    9F86D081884C7D659A2FEAA0 = {
+      isa = PBXNativeTarget;
+      buildConfigurationList = 1FA996880C149DBA5038C72C;
+      buildPhases = (45453F915E08AC44473EFA52, 1CBE9FAD9D1259E25ECBBEB3, 6D8D8536EFF9136543A7FDE4,);
+      buildRules = ();
+      dependencies = (2DC722A4C934DC25AE48FA3B,);
+      name = EGETests;
+      productName = EGETests;
+      productReference = 2659CBA63CCFC67B0D249EDE;
+      productType = "com.apple.product-type.bundle.unit-test";
+    };
+    A172CEDCAE47474B615C54D5 = {
+      isa = PBXNativeTarget;
+      buildConfigurationList = CCC668A2049C477C7C58956C;
+      buildPhases = (76E512711C5F577B8E6FBFD0, 49437234D5065FDA996CF015, 1DFD5F368D483BDC3458D4EB,);
+      buildRules = ();
+      dependencies = ();
+      name = EGE;
+      productName = EGE;
+      productReference = C64ABEFD0E7C8B84C99AAF75;
+      productType = "com.apple.product-type.application";
+    };
+    244210E48437B6556980A702 = {
+      isa = PBXProject;
+      buildConfigurationList = A405C4A92C513DBC1877CBBA;
+      compatibilityVersion = "Xcode 14.0";
+      attributes = { LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = { 9F86D081884C7D659A2FEAA0 = { TestTargetID = A172CEDCAE47474B615C54D5; }; }; };
+      developmentRegion = ru;
+      hasScannedForEncodings = 0;
+      knownRegions = (ru, en, Base,);
+      mainGroup = 0D6E4079E36703EBD37C0072;
+      productRefGroup = 0A3E27B8CA818264D75C8D81;
+      projectDirPath = "";
+      projectRoot = "";
+      targets = (A172CEDCAE47474B615C54D5, 9F86D081884C7D659A2FEAA0,);
+    };
+    1DFD5F368D483BDC3458D4EB = {
+      isa = PBXResourcesBuildPhase;
+      files = (8A95CF5F674F0002752A4B78,);
+      buildActionMask = 2147483647;
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    6D8D8536EFF9136543A7FDE4 = {
+      isa = PBXResourcesBuildPhase;
+      files = ();
+      buildActionMask = 2147483647;
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    45453F915E08AC44473EFA52 = {
+      isa = PBXSourcesBuildPhase;
+      files = (19BB100ECD43155F61B76983,);
+      buildActionMask = 2147483647;
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    76E512711C5F577B8E6FBFD0 = {
+      isa = PBXSourcesBuildPhase;
+      files = (7BD999B7FC0B998AFFB50FD3, 88963911A46ED8E36E9FC613, 50E7B404156C0B34FF7524DE, 47A8F1E6136C43286F8E01E8, 8F0855EC748A8BE755911723, 21DB124086DBD16E4391CBE1, EF720029FBA18FC34B56C136, C2CCFD241A16E367B2447322, 3FBFE76D6840AC867A7878BA, 42B5D757DC8DA81FFDCD7E04, 5875DBA98C9EBD038DCE375D, 5A1E6AC0DFBDE5DF63966A82, D247697945F8C74BF407D826, 70170BB7402061632B98739F, B3F0D6999F486B8E092B7A4D, 8ECB9569CCFE9D758D185542, 334136DDF3DCA3EDD1D79F38, 62176475E0DA1A76DF99F8D4, 55EB986A253646F2BF5CF407, 8522CEB8216C66819863B4AF, 595B2294C8DDF30438CCBAB5, 37A3FA1D409F58409EADBE86, 30B50CFE87381E55F16E9176, C1831B592B310F585D5AE471,);
+      buildActionMask = 2147483647;
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    2DC722A4C934DC25AE48FA3B = {
+      isa = PBXTargetDependency;
+      target = A172CEDCAE47474B615C54D5;
+      targetProxy = F8416052984243AEC450297F;
+    };
+    2ED012F0B021B94F68C21F2B = {
+      isa = XCBuildConfiguration;
+      name = Debug;
+      buildSettings = { IPHONEOS_DEPLOYMENT_TARGET = "17.0"; SDKROOT = "iphoneos"; SWIFT_VERSION = "5.0"; CLANG_ENABLE_MODULES = "YES"; ENABLE_USER_SCRIPT_SANDBOXING = "YES"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; ENABLE_TESTABILITY = "YES"; DEBUG_INFORMATION_FORMAT = "dwarf"; };
+    };
+    3A9669118334ABE63A2B8662 = {
+      isa = XCBuildConfiguration;
+      name = Release;
+      buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "app.egestudy.native"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_CFBundleDisplayName = "Подготовка к ЕГЭ"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; TARGETED_DEVICE_FAMILY = "1"; ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; CODE_SIGN_STYLE = "Automatic"; MARKETING_VERSION = "1.0"; CURRENT_PROJECT_VERSION = "1"; };
+    };
+    49979F18AD4B6A451C82C5DE = {
+      isa = XCBuildConfiguration;
+      name = Release;
+      buildSettings = { IPHONEOS_DEPLOYMENT_TARGET = "17.0"; SDKROOT = "iphoneos"; SWIFT_VERSION = "5.0"; CLANG_ENABLE_MODULES = "YES"; ENABLE_USER_SCRIPT_SANDBOXING = "YES"; SUPPORTED_PLATFORMS = "iphoneos iphonesimulator"; SWIFT_COMPILATION_MODE = "wholemodule"; DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym"; };
+    };
+    7EF649A8E21C0974F19822D4 = {
+      isa = XCBuildConfiguration;
+      name = Release;
+      buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "app.egestudy.native.tests"; GENERATE_INFOPLIST_FILE = "YES"; TARGETED_DEVICE_FAMILY = "1"; CODE_SIGN_STYLE = "Automatic"; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EGE.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EGE"; };
+    };
+    87D6626BE2AC0AB5E63AD0B9 = {
+      isa = XCBuildConfiguration;
+      name = Debug;
+      buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "app.egestudy.native"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_CFBundleDisplayName = "Подготовка к ЕГЭ"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; TARGETED_DEVICE_FAMILY = "1"; ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; CODE_SIGN_STYLE = "Automatic"; MARKETING_VERSION = "1.0"; CURRENT_PROJECT_VERSION = "1"; };
+    };
+    A4BA1CC521F7C99CEB2202AB = {
+      isa = XCBuildConfiguration;
+      name = Debug;
+      buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "app.egestudy.native.tests"; GENERATE_INFOPLIST_FILE = "YES"; TARGETED_DEVICE_FAMILY = "1"; CODE_SIGN_STYLE = "Automatic"; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EGE.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EGE"; };
+    };
+    1FA996880C149DBA5038C72C = {
+      isa = XCConfigurationList;
+      buildConfigurations = (A4BA1CC521F7C99CEB2202AB, 7EF649A8E21C0974F19822D4,);
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+    A405C4A92C513DBC1877CBBA = {
+      isa = XCConfigurationList;
+      buildConfigurations = (2ED012F0B021B94F68C21F2B, 49979F18AD4B6A451C82C5DE,);
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+    CCC668A2049C477C7C58956C = {
+      isa = XCConfigurationList;
+      buildConfigurations = (87D6626BE2AC0AB5E63AD0B9, 3A9669118334ABE63A2B8662,);
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+  };
+  rootObject = 244210E48437B6556980A702;
+}
