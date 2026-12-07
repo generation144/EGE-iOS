@@ -20,6 +20,8 @@ struct ImportScreen: View {
     @State private var selectedYear = true
     private var motion = AppMotion()
 
+    init(asExam: Bool = false) { self.asExam = asExam }
+
     var body: some View {
         NavigationStack {
             List {

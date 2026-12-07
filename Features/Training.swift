@@ -150,6 +150,13 @@ struct ModePicker: View {
         }
     }
 
+    init(subject: Subject, year: Int, number: Int, topic: String) {
+        self.subject = subject
+        self.year = year
+        self.number = number
+        self.topic = topic
+    }
+
     var body: some View {
         List {
             Section {

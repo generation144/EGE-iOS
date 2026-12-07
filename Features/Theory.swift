@@ -128,6 +128,11 @@ struct TheoryDetail: View {
     @State private var revealed = false
     private var motion = AppMotion()
 
+    init(entry: TheoryEntry, flip: Bool) {
+        self.entry = entry
+        self.flip = flip
+    }
+
     var body: some View {
         List {
             Section {

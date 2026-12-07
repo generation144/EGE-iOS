@@ -61,85 +61,85 @@ struct ExamPicker: View {
     }
 
     @ViewBuilder private var activeExam: some View {
-    if let session, session.mode == .exam {
-        Section {
-            NavigationLink {
-                SessionScreen(session: session)
-            } label: {
-                Row(
-                    title: session.finished == nil ? "Продолжить вариант" : "Последний результат",
-                    subtitle: session.title,
-                    icon: session.finished == nil ? "play.fill" : "clock.arrow.circlepath",
-                    color: session.finished == nil ? ThemeManager.success : ThemeManager.telegramBlue,
-                    boldTitle: true
-                )
-            }
-            .groupedRow()
-        } header: { Text("Активная сессия") }
-    }
+        if let session, session.mode == .exam {
+            Section {
+                NavigationLink {
+                    SessionScreen(session: session)
+                } label: {
+                    Row(
+                        title: session.finished == nil ? "Продолжить вариант" : "Последний результат",
+                        subtitle: session.title,
+                        icon: session.finished == nil ? "play.fill" : "clock.arrow.circlepath",
+                        color: session.finished == nil ? ThemeManager.success : ThemeManager.telegramBlue,
+                        boldTitle: true
+                    )
+                }
+                .groupedRow()
+            } header: { Text("Активная сессия") }
+        }
     }
 
     @ViewBuilder private var examSettings: some View {
-    Section {
-        Picker("Предмет", selection: subjectBinding) {
-            ForEach(Subject.allCases) { Text($0.title).tag($0) }
-        }
-        .groupedRow()
-
-        Picker("Год", selection: yearBinding) {
-            Text("Авторский банк").tag(0)
-            ForEach(Array(Set(bank.map(\.year) + [2027])).filter { $0 > 0 }.sorted(by: >), id: \.self) {
-                Text("ЕГЭ \(String($0))").tag($0)
+        Section {
+            Picker("Предмет", selection: subjectBinding) {
+                ForEach(Subject.allCases) { Text($0.title).tag($0) }
             }
-        }
-        .groupedRow()
-    } header: { Text("Параметры экзамена") }
+            .groupedRow()
+
+            Picker("Год", selection: yearBinding) {
+                Text("Авторский банк").tag(0)
+                ForEach(Array(Set(bank.map(\.year) + [2027])).filter { $0 > 0 }.sorted(by: >), id: \.self) {
+                    Text("ЕГЭ \(String($0))").tag($0)
+                }
+            }
+            .groupedRow()
+        } header: { Text("Параметры экзамена") }
     }
 
     @ViewBuilder private var examOptions: some View {
-    Section {
-        ForEach(sets) { set in
+        Section {
+            ForEach(sets) { set in
+                Button {
+                    launch(Session(title: set.title, mode: .exam, questions: set.questions,
+                                   rules: set.rules.flatMap { $0.valid(for: set.questions) ? $0 : nil }))
+                } label: {
+                    Row(
+                        title: set.title,
+                        subtitle: "\(set.questions.count) заданий · с таймером",
+                        icon: "doc.text.fill",
+                        color: subject.color,
+                        boldTitle: true,
+                        showsChevron: true
+                    )
+                }
+                .buttonStyle(PressButtonStyle())
+                .groupedRow()
+            }
+
             Button {
-                launch(Session(title: set.title, mode: .exam, questions: set.questions,
-                               rules: set.rules.flatMap { $0.valid(for: set.questions) ? $0 : nil }))
+                makeRandom()
             } label: {
                 Row(
-                    title: set.title,
-                    subtitle: "\(set.questions.count) заданий · с таймером",
-                    icon: "doc.text.fill",
-                    color: subject.color,
+                    title: year == 0 ? "Случайный тренировочный набор" : "Собрать случайный вариант",
+                    subtitle: year == 0 ? "По одному заданию из каждой темы" : "По подтверждённой спецификации ФИПИ",
+                    icon: "shuffle",
+                    color: ThemeManager.warning,
                     boldTitle: true,
                     showsChevron: true
                 )
             }
             .buttonStyle(PressButtonStyle())
             .groupedRow()
-        }
+            .disabled(year > 0 && !sets.contains { $0.rules?.valid(for: $0.questions) == true })
 
-        Button {
-            makeRandom()
-        } label: {
-            Row(
-                title: year == 0 ? "Случайный тренировочный набор" : "Собрать случайный вариант",
-                subtitle: year == 0 ? "По одному заданию из каждой темы" : "По подтверждённой спецификации ФИПИ",
-                icon: "shuffle",
-                color: ThemeManager.warning,
-                boldTitle: true,
-                showsChevron: true
-            )
-        }
-        .buttonStyle(PressButtonStyle())
-        .groupedRow()
-        .disabled(year > 0 && !sets.contains { $0.rules?.valid(for: $0.questions) == true })
-
-        Button {
-            importExam = true
-        } label: {
-            Row(title: "Импортировать вариант из файла", icon: "square.and.arrow.down", isAction: true)
-        }
-        .buttonStyle(PressButtonStyle())
-        .groupedRow()
-    } header: { Text("Доступные варианты") }
+            Button {
+                importExam = true
+            } label: {
+                Row(title: "Импортировать вариант из файла", icon: "square.and.arrow.down", isAction: true)
+            }
+            .buttonStyle(PressButtonStyle())
+            .groupedRow()
+        } header: { Text("Доступные варианты") }
     }
 
     private func launch(_ next: Session) {
