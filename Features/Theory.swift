@@ -44,13 +44,22 @@ struct TheoryScreen: View {
     @AppStorage("theoryFavorites") private var favorites = ""
     private var motion = AppMotion()
 
-    var body: some View {
-        let entries = TheoryEntry.all.filter {
-            (subject == nil || $0.subject == subject) &&
-            (number == nil || $0.number == number) &&
-            (!onlyFavorites || isFavorite($0)) &&
-            (search.isEmpty || ("\($0.title) \($0.rule) \($0.example)").localizedCaseInsensitiveContains(search))
+    init(subject: Subject? = nil, number: Int? = nil, cards: Bool = false) {
+        self.subject = subject
+        self.number = number
+        self.cards = cards
+    }
+
+    private var entries: [TheoryEntry] {
+        TheoryEntry.all.filter { entry in
+            let matchesTopic = (subject == nil || entry.subject == subject) && (number == nil || entry.number == number)
+            let matchesFavorite = !onlyFavorites || isFavorite(entry)
+            let text = "\(entry.title) \(entry.rule) \(entry.example)"
+            return matchesTopic && matchesFavorite && (search.isEmpty || text.localizedCaseInsensitiveContains(search))
         }
+    }
+
+    var body: some View {
         List {
             if entries.isEmpty {
                 ContentUnavailableView("Темы не найдены", systemImage: "book.closed").groupedRow()
@@ -60,26 +69,7 @@ struct TheoryScreen: View {
                 if !items.isEmpty {
                     Section {
                         ForEach(items) { entry in
-                            let fav = isFavorite(entry)
-                            NavigationLink {
-                                TheoryDetail(entry: entry, flip: cards)
-                            } label: {
-                                Row(
-                                    title: entry.title,
-                                    subtitle: "Задание № \(entry.number)",
-                                    icon: fav ? "star.fill" : nil,
-                                    badgeText: fav ? nil : "\(entry.number)",
-                                    color: fav ? ThemeManager.warning : group.color,
-                                    boldTitle: true
-                                )
-                            }
-                            .swipeActions {
-                                Button(fav ? "Убрать" : "В избранное", systemImage: fav ? "star.slash" : "star.fill") {
-                                    toggle(entry)
-                                }
-                                .tint(ThemeManager.warning)
-                            }
-                            .groupedRow()
+                            theoryRow(entry)
                         }
                     } header: { Text(group.title) }
                 }
@@ -100,6 +90,25 @@ struct TheoryScreen: View {
             }
             .accessibilityAddTraits(onlyFavorites ? .isSelected : [])
         }
+    }
+
+    private func theoryRow(_ entry: TheoryEntry) -> some View {
+        let favorite = isFavorite(entry)
+        return NavigationLink {
+            TheoryDetail(entry: entry, flip: cards)
+        } label: {
+            Row(title: entry.title, subtitle: "Задание № \(entry.number)",
+                icon: favorite ? "star.fill" : nil,
+                badgeText: favorite ? nil : "\(entry.number)",
+                color: favorite ? ThemeManager.warning : entry.subject.color, boldTitle: true)
+        }
+        .swipeActions {
+            Button(favorite ? "Убрать" : "В избранное", systemImage: favorite ? "star.slash" : "star.fill") {
+                toggle(entry)
+            }
+            .tint(ThemeManager.warning)
+        }
+        .groupedRow()
     }
 
     private func isFavorite(_ entry: TheoryEntry) -> Bool { favorites.components(separatedBy: "|").contains(entry.id) }

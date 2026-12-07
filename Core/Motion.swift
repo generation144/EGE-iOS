@@ -79,6 +79,8 @@ private struct SmoothAppearModifier: ViewModifier {
     private var motion = AppMotion()
     @State private var visible = false
 
+    init(delay: Double) { self.delay = delay }
+
     func body(content: Content) -> some View {
         content
             .opacity(visible || !motion.enabled ? 1 : 0)

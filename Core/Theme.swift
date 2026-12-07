@@ -136,6 +136,12 @@ struct TelegramProgressBar: View {
     @EnvironmentObject private var theme: ThemeManager
     private var motion = AppMotion()
 
+    init(value: Double, tint: Color? = nil, height: CGFloat = 6) {
+        self.value = value
+        self.tint = tint
+        self.height = height
+    }
+
     private var clamped: Double { min(1, max(0, value)) }
 
     var body: some View {
@@ -166,6 +172,22 @@ struct TelegramHeroHeader: View {
     var progress: Double? = nil
 
     private var motion = AppMotion()
+
+    init(monogram: String? = nil, icon: String? = nil, avatarColor: Color = ThemeManager.coralColor,
+         value: String, statusText: String, statusIcon: String = "checkmark.circle.fill",
+         statusColor: Color = ThemeManager.success, caption: String? = nil,
+         captionIcon: String = "calendar", progress: Double? = nil) {
+        self.monogram = monogram
+        self.icon = icon
+        self.avatarColor = avatarColor
+        self.value = value
+        self.statusText = statusText
+        self.statusIcon = statusIcon
+        self.statusColor = statusColor
+        self.caption = caption
+        self.captionIcon = captionIcon
+        self.progress = progress
+    }
 
     var body: some View {
         VStack(spacing: 10) {

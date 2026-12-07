@@ -58,185 +58,11 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 22) {
-                TelegramHeroHeader(
-                    monogram: "Е",
-                    avatarColor: ThemeManager.coralColor,
-                    value: "\(stats.today) / \(goal)",
-                    statusText: heroStatusText,
-                    statusIcon: heroStatusIcon,
-                    statusColor: heroStatusColor,
-                    caption: heroCaption,
-                    captionIcon: "calendar",
-                    progress: Double(min(stats.today, goal)) / Double(max(1, goal))
-                )
-                .smoothAppear(delay: 0.02)
-
-                VStack(spacing: 8) {
-                    TelegramSectionHeader("Быстрый старт")
-                    HStack(spacing: 10) {
-                        Button {
-                            startQuickPractice(count: 5)
-                        } label: {
-                            TelegramActionTile(title: "+ 5 задач", icon: "plus.circle.fill")
-                        }
-                        .buttonStyle(PressButtonStyle(appearance: .tile))
-
-                        NavigationLink {
-                            ExamPicker()
-                        } label: {
-                            TelegramActionTile(title: "Вариант", icon: "play.circle.fill")
-                        }
-                        .buttonStyle(PressButtonStyle(appearance: .tile))
-
-                        NavigationLink {
-                            GeneratorScreen()
-                        } label: {
-                            TelegramActionTile(title: "Генератор", icon: "square.and.pencil")
-                        }
-                        .buttonStyle(PressButtonStyle(appearance: .tile))
-                    }
-                }
-                .smoothAppear(delay: 0.06)
-
-                TelegramCard {
-                    ForEach(activeSessions) { session in
-                        NavigationLink {
-                            SessionScreen(session: session)
-                        } label: {
-                            Row(
-                                title: session.mode == .exam ? "Продолжить вариант" : "Продолжить тренировку",
-                                subtitle: session.title,
-                                icon: "play.fill",
-                                color: ThemeManager.success,
-                                showsChevron: true
-                            )
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                        }
-                        .buttonStyle(PressButtonStyle())
-                        TelegramDivider()
-                    }
-
-                    NavigationLink {
-                        MistakesScreen()
-                    } label: {
-                        Row(
-                            title: "Работа над ошибками",
-                            icon: "arrow.counterclockwise",
-                            color: ThemeManager.mutedBadge,
-                            detail: stats.errors > 0 ? "\(stats.errors)" : nil,
-                            animatesDetail: true,
-                            showsChevron: true
-                        )
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                    }
-                    .buttonStyle(PressButtonStyle())
-
-                    if let question = recommended {
-                        TelegramDivider()
-                        NavigationLink {
-                            SessionScreen(session: Session(title: question.topic, mode: .direct, questions: [question]))
-                        } label: {
-                            Row(
-                                title: "Решить: \(question.topic)",
-                                subtitle: "\(question.subject.shortTitle) · задание № \(question.number)",
-                                icon: "sparkles",
-                                isAction: true,
-                                showsChevron: false
-                            )
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                        }
-                        .buttonStyle(PressButtonStyle())
-                    }
-                }
-                .smoothAppear(delay: 0.10)
-
-                VStack(spacing: 8) {
-                    TelegramSectionHeader("Предметы")
-                    TelegramCard {
-                        ForEach(Array(Subject.allCases.enumerated()), id: \.element.id) { index, subject in
-                            let subjectBank = bank.filter { $0.subject == subject.rawValue }
-                            let total = subjectBank.count
-                            let bankIDs = Set(subjectBank.map(\.id))
-                            let correct = Set(
-                                attempts
-                                    .filter { bankIDs.contains($0.questionID) && $0.outcome == Verdict.correct.rawValue }
-                                    .map(\.questionID)
-                            ).count
-
-                            NavigationLink {
-                                SubjectScreen(subject: subject)
-                            } label: {
-                                Row(
-                                    title: subject.title,
-                                    subtitle: "\(correct) из \(total) решено",
-                                    badgeText: subject.monogram,
-                                    color: subject.color,
-                                    detail: total == 0 ? nil : "\(min(100, correct * 100 / total))%",
-                                    animatesDetail: true,
-                                    boldTitle: true,
-                                    showsChevron: true
-                                )
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 10)
-                            }
-                            .buttonStyle(PressButtonStyle())
-
-                            if index + 1 < Subject.allCases.count {
-                                TelegramDivider()
-                            }
-                        }
-                    }
-                }
-                .smoothAppear(delay: 0.14)
-
-                VStack(spacing: 8) {
-                    TelegramSectionHeader("История решений")
-                    TelegramCard {
-                        let recent = Array(attempts.prefix(6))
-                        if recent.isEmpty {
-                            Row(
-                                title: "Пока нет решённых заданий",
-                                subtitle: "Нажмите «+ 5 задач» выше, чтобы начать тренировку",
-                                icon: "clock",
-                                color: ThemeManager.mutedBadge
-                            )
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 12)
-                        } else {
-                            ForEach(Array(recent.enumerated()), id: \.element.id) { index, row in
-                                if let attempt = row.attempt {
-                                    NavigationLink {
-                                        SolutionScreen(question: attempt.question)
-                                    } label: {
-                                        historyRow(for: attempt)
-                                            .padding(.horizontal, 14)
-                                            .padding(.vertical, 10)
-                                    }
-                                    .buttonStyle(PressButtonStyle())
-                                } else {
-                                    Row(
-                                        title: "Задание № \(row.number)",
-                                        subtitle: row.outcome == Verdict.correct.rawValue ? "Верный ответ" : "Попытка сохранена",
-                                        icon: row.outcome == Verdict.correct.rawValue ? "checkmark" : "minus",
-                                        color: row.outcome == Verdict.correct.rawValue ? ThemeManager.success : ThemeManager.warning,
-                                        detail: row.date.formatted(.dateTime.day().month(.abbreviated).hour().minute()),
-                                        boldTitle: true
-                                    )
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 10)
-                                }
-
-                                if index + 1 < recent.count {
-                                    TelegramDivider()
-                                }
-                            }
-                        }
-                    }
-                }
-                .smoothAppear(delay: 0.18)
+                hero
+                quickStart
+                practiceCard
+                subjectCard
+                historyCard
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -281,6 +107,196 @@ struct HomeView: View {
         .navigationDestination(item: $quickSession) { SessionScreen(session: $0) }
         .sheet(isPresented: $showImport) { ImportScreen(asExam: false) }
         .sensoryFeedback(.selection, trigger: quickSession?.id) { _, next in haptics && next != nil }
+    }
+
+    private var hero: some View {
+        TelegramHeroHeader(
+            monogram: "Е",
+            avatarColor: ThemeManager.coralColor,
+            value: "\(stats.today) / \(goal)",
+            statusText: heroStatusText,
+            statusIcon: heroStatusIcon,
+            statusColor: heroStatusColor,
+            caption: heroCaption,
+            captionIcon: "calendar",
+            progress: Double(min(stats.today, goal)) / Double(max(1, goal))
+        )
+        .smoothAppear(delay: 0.02)
+    }
+
+    private var quickStart: some View {
+        VStack(spacing: 8) {
+            TelegramSectionHeader("Быстрый старт")
+            HStack(spacing: 10) {
+                Button {
+                    startQuickPractice(count: 5)
+                } label: {
+                    TelegramActionTile(title: "+ 5 задач", icon: "plus.circle.fill")
+                }
+                .buttonStyle(PressButtonStyle(appearance: .tile))
+
+                NavigationLink {
+                    ExamPicker()
+                } label: {
+                    TelegramActionTile(title: "Вариант", icon: "play.circle.fill")
+                }
+                .buttonStyle(PressButtonStyle(appearance: .tile))
+
+                NavigationLink {
+                    GeneratorScreen()
+                } label: {
+                    TelegramActionTile(title: "Генератор", icon: "square.and.pencil")
+                }
+                .buttonStyle(PressButtonStyle(appearance: .tile))
+            }
+        }
+        .smoothAppear(delay: 0.06)
+    }
+
+    private var practiceCard: some View {
+        TelegramCard {
+            ForEach(activeSessions) { session in
+                NavigationLink {
+                    SessionScreen(session: session)
+                } label: {
+                    Row(
+                        title: session.mode == .exam ? "Продолжить вариант" : "Продолжить тренировку",
+                        subtitle: session.title,
+                        icon: "play.fill",
+                        color: ThemeManager.success,
+                        showsChevron: true
+                    )
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                }
+                .buttonStyle(PressButtonStyle())
+                TelegramDivider()
+            }
+
+            NavigationLink {
+                MistakesScreen()
+            } label: {
+                Row(
+                    title: "Работа над ошибками",
+                    icon: "arrow.counterclockwise",
+                    color: ThemeManager.mutedBadge,
+                    detail: stats.errors > 0 ? "\(stats.errors)" : nil,
+                    animatesDetail: true,
+                    showsChevron: true
+                )
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+            }
+            .buttonStyle(PressButtonStyle())
+
+            if let question = recommended {
+                TelegramDivider()
+                NavigationLink {
+                    SessionScreen(session: Session(title: question.topic, mode: .direct, questions: [question]))
+                } label: {
+                    Row(
+                        title: "Решить: \(question.topic)",
+                        subtitle: "\(question.subject.shortTitle) · задание № \(question.number)",
+                        icon: "sparkles",
+                        isAction: true,
+                        showsChevron: false
+                    )
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                }
+                .buttonStyle(PressButtonStyle())
+            }
+        }
+        .smoothAppear(delay: 0.10)
+    }
+
+    private var subjectCard: some View {
+        VStack(spacing: 8) {
+            TelegramSectionHeader("Предметы")
+            TelegramCard {
+                ForEach(Array(Subject.allCases.enumerated()), id: \.element.id) { index, subject in
+                    let subjectBank = bank.filter { $0.subject == subject.rawValue }
+                    let total = subjectBank.count
+                    let bankIDs = Set(subjectBank.map(\.id))
+                    let correct = Set(
+                        attempts
+                            .filter { bankIDs.contains($0.questionID) && $0.outcome == Verdict.correct.rawValue }
+                            .map(\.questionID)
+                    ).count
+
+                    NavigationLink {
+                        SubjectScreen(subject: subject)
+                    } label: {
+                        Row(
+                            title: subject.title,
+                            subtitle: "\(correct) из \(total) решено",
+                            badgeText: subject.monogram,
+                            color: subject.color,
+                            detail: total == 0 ? nil : "\(min(100, correct * 100 / total))%",
+                            animatesDetail: true,
+                            boldTitle: true,
+                            showsChevron: true
+                        )
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                    }
+                    .buttonStyle(PressButtonStyle())
+
+                    if index + 1 < Subject.allCases.count {
+                        TelegramDivider()
+                    }
+                }
+            }
+        }
+        .smoothAppear(delay: 0.14)
+    }
+
+    private var historyCard: some View {
+        VStack(spacing: 8) {
+            TelegramSectionHeader("История решений")
+            TelegramCard {
+                let recent = Array(attempts.prefix(6))
+                if recent.isEmpty {
+                    Row(
+                        title: "Пока нет решённых заданий",
+                        subtitle: "Нажмите «+ 5 задач» выше, чтобы начать тренировку",
+                        icon: "clock",
+                        color: ThemeManager.mutedBadge
+                    )
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
+                } else {
+                    ForEach(Array(recent.enumerated()), id: \.element.id) { index, row in
+                        if let attempt = row.attempt {
+                            NavigationLink {
+                                SolutionScreen(question: attempt.question)
+                            } label: {
+                                historyRow(for: attempt)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 10)
+                            }
+                            .buttonStyle(PressButtonStyle())
+                        } else {
+                            Row(
+                                title: "Задание № \(row.number)",
+                                subtitle: row.outcome == Verdict.correct.rawValue ? "Верный ответ" : "Попытка сохранена",
+                                icon: row.outcome == Verdict.correct.rawValue ? "checkmark" : "minus",
+                                color: row.outcome == Verdict.correct.rawValue ? ThemeManager.success : ThemeManager.warning,
+                                detail: row.date.formatted(.dateTime.day().month(.abbreviated).hour().minute()),
+                                boldTitle: true
+                            )
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                        }
+
+                        if index + 1 < recent.count {
+                            TelegramDivider()
+                        }
+                    }
+                }
+            }
+        }
+        .smoothAppear(delay: 0.18)
     }
 
     private func historyRow(for attempt: Attempt) -> some View {
