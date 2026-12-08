@@ -148,27 +148,27 @@ struct ExamPicker: View {
     }
 
     private func makeRandom() {
-            let candidates = bank.lazy.filter { $0.subject == subject.rawValue && $0.year == year && !$0.id.hasPrefix("practice-") }
-            let groups = Dictionary(grouping: candidates.compactMap(\.question), by: \.number)
-            let compatible = sets.filter { $0.rules?.valid(for: $0.questions) == true }
-            let reference = subject == .russian ? compatible.randomElement() : compatible.first
-            let rules = reference?.rules
-            let numbers = (rules?.requiredNumbers ?? groups.keys.sorted()).sorted()
-            let linked: Set<Int>
-            if subject == .russian { linked = Set(23...27) }
-            else if subject == .computerScience { linked = Set(19...21) }
-            else { linked = [] }
-            let chosen = numbers.compactMap { number -> Question? in
-                let referenceQuestion = reference?.questions.first { $0.number == number }
-                if linked.contains(number), let referenceQuestion { return referenceQuestion }
-                return groups[number]?.filter { referenceQuestion == nil || $0.kind == referenceQuestion?.kind }.randomElement()
-            }
-            guard !chosen.isEmpty, chosen.count == numbers.count else {
-                issue = "В банке недостаточно совместимых заданий."
-                return
-            }
-            launch(Session(title: year == 0 ? "Тренировочный набор" : "Случайный вариант",
-                           mode: .exam, questions: chosen, rules: rules))
+        let candidates = bank.lazy.filter { $0.subject == subject.rawValue && $0.year == year && !$0.id.hasPrefix("practice-") }
+        let groups = Dictionary(grouping: candidates.compactMap(\.question), by: \.number)
+        let compatible = sets.filter { $0.rules?.valid(for: $0.questions) == true }
+        let reference = subject == .russian ? compatible.randomElement() : compatible.first
+        let rules = reference?.rules
+        let numbers = (rules?.requiredNumbers ?? groups.keys.sorted()).sorted()
+        let linked: Set<Int>
+        if subject == .russian { linked = Set(23...27) }
+        else if subject == .computerScience { linked = Set(19...21) }
+        else { linked = [] }
+        let chosen = numbers.compactMap { number -> Question? in
+            let referenceQuestion = reference?.questions.first { $0.number == number }
+            if linked.contains(number), let referenceQuestion { return referenceQuestion }
+            return groups[number]?.filter { referenceQuestion == nil || $0.kind == referenceQuestion?.kind }.randomElement()
+        }
+        guard !chosen.isEmpty, chosen.count == numbers.count else {
+            issue = "В банке недостаточно совместимых заданий."
+            return
+        }
+        launch(Session(title: year == 0 ? "Тренировочный набор" : "Случайный вариант",
+                       mode: .exam, questions: chosen, rules: rules))
     }
 }
 

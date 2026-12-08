@@ -117,12 +117,16 @@ struct SessionScreen: View {
                         .foregroundStyle(.secondary)
                         .animation(motion.change, value: session.index)
 
-                        TelegramProgressBar(
-                            value: Double(session.index + 1) / Double(max(1, session.questions.count)),
-                            tint: theme.accent,
-                            height: 6
-                        )
-                        .accessibilityLabel("Прогресс по заданиям")
+                        if !isExam && session.questions.count == 5 {
+                            fiveQuestionProgress
+                        } else {
+                            TelegramProgressBar(
+                                value: Double(session.index + 1) / Double(max(1, session.questions.count)),
+                                tint: theme.accent,
+                                height: 6
+                            )
+                            .accessibilityLabel("Прогресс по заданиям")
+                        }
                     }
                     .id(ScrollAnchor.top)
 
@@ -177,6 +181,28 @@ struct SessionScreen: View {
             }
             .scrollDismissesKeyboard(.interactively)
         }
+    }
+
+    private var fiveQuestionProgress: some View {
+        HStack(spacing: 5) {
+            ForEach(session.questions.indices, id: \.self) { index in
+                let item = session.questions[index]
+                let outcome = session.results[item.id]
+                let current = index == session.index
+                let color = outcome == .correct ? ThemeManager.success :
+                    outcome == .incorrect ? ThemeManager.error :
+                    current ? theme.accent : ThemeManager.separator
+                Capsule()
+                    .fill(color)
+                    .frame(height: current ? 7 : 4)
+            }
+        }
+        .frame(height: 8)
+        .animation(motion.change, value: session.index)
+        .animation(motion.result, value: session.results)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ход тренировки")
+        .accessibilityValue("Задание \(session.index + 1) из 5, верно \(session.correct), ошибок \(session.errors)")
     }
 
     private var questionTransition: AnyTransition {

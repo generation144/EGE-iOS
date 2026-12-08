@@ -11,7 +11,9 @@ final class QuickPracticeUITests: XCTestCase {
         func tap(_ id: String) {
             let button = app.buttons[id]
             XCTAssertTrue(button.waitForExistence(timeout: 5))
-            for _ in 0..<4 where !button.isHittable { app.swipeUp() }
+            for _ in 0..<5 where !button.isHittable {
+                if button.frame.midY < app.frame.midY { app.swipeDown() } else { app.swipeUp() }
+            }
             button.tap()
         }
         let field = app.textFields["practice.input"]
