@@ -511,7 +511,7 @@
     3A9669118334ABE63A2B8662 = {
       isa = XCBuildConfiguration;
       name = Release;
-      buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "app.egestudy.native"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_CFBundleDisplayName = "Подготовка к ЕГЭ"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; TARGETED_DEVICE_FAMILY = "1"; ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; CODE_SIGN_STYLE = "Automatic"; MARKETING_VERSION = "1.1"; CURRENT_PROJECT_VERSION = "3"; };
+      buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "app.egestudy.native"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_CFBundleDisplayName = "Подготовка к ЕГЭ"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; TARGETED_DEVICE_FAMILY = "1"; ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; CODE_SIGN_STYLE = "Automatic"; MARKETING_VERSION = "1.2"; CURRENT_PROJECT_VERSION = "4"; };
     };
     49979F18AD4B6A451C82C5DE = {
       isa = XCBuildConfiguration;
@@ -526,7 +526,7 @@
     87D6626BE2AC0AB5E63AD0B9 = {
       isa = XCBuildConfiguration;
       name = Debug;
-      buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "app.egestudy.native"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_CFBundleDisplayName = "Подготовка к ЕГЭ"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; TARGETED_DEVICE_FAMILY = "1"; ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; CODE_SIGN_STYLE = "Automatic"; MARKETING_VERSION = "1.1"; CURRENT_PROJECT_VERSION = "3"; };
+      buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "app.egestudy.native"; GENERATE_INFOPLIST_FILE = "YES"; INFOPLIST_KEY_CFBundleDisplayName = "Подготовка к ЕГЭ"; INFOPLIST_KEY_UILaunchScreen_Generation = "YES"; INFOPLIST_KEY_UIApplicationSceneManifest_Generation = "YES"; TARGETED_DEVICE_FAMILY = "1"; ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon"; CODE_SIGN_STYLE = "Automatic"; MARKETING_VERSION = "1.2"; CURRENT_PROJECT_VERSION = "4"; };
     };
     A4BA1CC521F7C99CEB2202AB = {
       isa = XCBuildConfiguration;
