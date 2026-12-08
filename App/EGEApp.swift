@@ -17,7 +17,7 @@ struct EGEApp: App {
             Group {
                 switch storage {
                 case .success(let container):
-                    RootView().modelContainer(container)
+                    BankStartup(container: container).modelContainer(container)
                 case .failure(let error):
                     ContentUnavailableView("Хранилище недоступно", systemImage: "externaldrive.badge.exclamationmark",
                                            description: Text(error.localizedDescription))
@@ -30,11 +30,42 @@ struct EGEApp: App {
     }
 }
 
+private struct BankStartup: View {
+    let container: ModelContainer
+    @State private var ready = false
+    @State private var issue: String?
+    @State private var retry = 0
+
+    var body: some View {
+        Group {
+            if ready {
+                RootView()
+            } else if let issue {
+                ContentUnavailableView {
+                    Label("Банк заданий недоступен", systemImage: "books.vertical")
+                } description: {
+                    Text(issue)
+                } actions: {
+                    Button("Повторить") { self.issue = nil; retry += 1 }
+                }
+            } else {
+                ProgressView("Подготовка банка заданий…")
+            }
+        }
+        .task(id: retry) {
+            do {
+                try await BankInstaller.install(in: container)
+                ready = true
+            } catch {
+                issue = error.localizedDescription
+            }
+        }
+    }
+}
+
 struct RootView: View {
-    @Environment(\.modelContext) private var context
     @EnvironmentObject private var theme: ThemeManager
     @AppStorage("haptics") private var haptics = true
-    @State private var issue: String?
     @State private var selected = Tab.home
     private var motion = AppMotion()
 
@@ -65,10 +96,6 @@ struct RootView: View {
         .sensoryFeedback(.selection, trigger: selected) { _, _ in haptics }
         .animation(motion.change, value: theme.preset)
         .animation(motion.change, value: theme.dark)
-        .task {
-            do { try Repository(context: context).seed() }
-            catch { issue = error.localizedDescription }
-        }
-        .modifier(ErrorNotice(issue: $issue))
+
     }
 }

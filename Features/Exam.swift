@@ -148,9 +148,8 @@ struct ExamPicker: View {
     }
 
     private func makeRandom() {
-        do {
-            let questions = try Repository(context: context).trainingBank(subject: subject, year: year)
-            let groups = Dictionary(grouping: questions, by: \.number)
+            let candidates = bank.lazy.filter { $0.subject == subject.rawValue && $0.year == year && !$0.id.hasPrefix("practice-") }
+            let groups = Dictionary(grouping: candidates.compactMap(\.question), by: \.number)
             let compatible = sets.filter { $0.rules?.valid(for: $0.questions) == true }
             let reference = subject == .russian ? compatible.randomElement() : compatible.first
             let rules = reference?.rules
@@ -170,7 +169,6 @@ struct ExamPicker: View {
             }
             launch(Session(title: year == 0 ? "Тренировочный набор" : "Случайный вариант",
                            mode: .exam, questions: chosen, rules: rules))
-        } catch { issue = error.localizedDescription }
     }
 }
 

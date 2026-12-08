@@ -127,6 +127,7 @@ struct ModePicker: View {
     @Environment(\.modelContext) private var context
     @AppStorage("haptics") private var haptics = true
     @State private var bank: [Question] = []
+    @State private var selectedSession: Session?
     @State private var count = 5
     @State private var shuffle = true
     @State private var issue: String?
@@ -196,6 +197,7 @@ struct ModePicker: View {
             } header: { Text("Повторение и теория") }
         }
         .grouped()
+        .navigationDestination(item: $selectedSession) { SessionScreen(session: $0) }
         .animation(motion.change, value: bank.count)
         .navigationTitle("№ \(number) · \(topic)")
         .navigationBarTitleDisplayMode(.inline)
@@ -208,10 +210,10 @@ struct ModePicker: View {
     }
 
     private func mode(_ mode: SessionMode, _ subtitle: String, _ icon: String, _ badgeColor: Color, _ questions: [Question]) -> some View {
-        NavigationLink {
+        Button {
             let ordered = shuffle ? questions.shuffled() : questions
-            SessionScreen(session: Session(title: topic, mode: mode,
-                                           questions: Array(ordered.prefix(count == 0 ? ordered.count : count))))
+            selectedSession = Session(title: topic, mode: mode,
+                                      questions: Array(ordered.prefix(count == 0 ? ordered.count : count)))
         } label: {
             Row(
                 title: mode.rawValue,
@@ -232,6 +234,7 @@ struct GeneratorScreen: View {
     @AppStorage("haptics") private var haptics = true
     @State private var subject = Subject.mathematics
     @State private var number = 1
+    @State private var selectedSession: Session?
     @State private var count = 5
     private var motion = AppMotion()
 

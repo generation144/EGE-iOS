@@ -4,6 +4,10 @@
   classes = {};
   objectVersion = 56;
   objects = {
+    10DEB3875116E6B3063C9428 = {
+      isa = PBXBuildFile;
+      fileRef = 5199E44CCB9CC998B3B20410;
+    };
     19BB100ECD43155F61B76983 = {
       isa = PBXBuildFile;
       fileRef = 210D8FD694223E47367A3F4F;
@@ -55,6 +59,10 @@
     5A1E6AC0DFBDE5DF63966A82 = {
       isa = PBXBuildFile;
       fileRef = 7426F225697E2487ABD1CC83;
+    };
+    5E4F40C02868C6534DDCE40D = {
+      isa = PBXBuildFile;
+      fileRef = 02704D8C4F681F36D1902545;
     };
     62176475E0DA1A76DF99F8D4 = {
       isa = PBXBuildFile;
@@ -108,6 +116,14 @@
       isa = PBXBuildFile;
       fileRef = F6915520D72E48BBC40BC42C;
     };
+    E3957FCF0E9F8A7846F483E4 = {
+      isa = PBXBuildFile;
+      fileRef = 4E49A763DB346AE0D0F5CDDF;
+    };
+    ED1B3F247BBDDF75785B6EFE = {
+      isa = PBXBuildFile;
+      fileRef = ADA750E3F8464E9E1FD6A882;
+    };
     EF720029FBA18FC34B56C136 = {
       isa = PBXBuildFile;
       fileRef = 2D91C52C03DA850236815C96;
@@ -118,6 +134,12 @@
       proxyType = 1;
       remoteGlobalIDString = A172CEDCAE47474B615C54D5;
       remoteInfo = EGE;
+    };
+    02704D8C4F681F36D1902545 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = QuickPracticeUITests.swift;
+      sourceTree = "<group>";
     };
     07EB53B152C25222BF5777A8 = {
       isa = PBXFileReference;
@@ -179,6 +201,12 @@
       path = "Specifications.swift";
       sourceTree = "<group>";
     };
+    4E49A763DB346AE0D0F5CDDF = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "PracticeTests.swift";
+      sourceTree = "<group>";
+    };
     4F0CADBD9365356B7309464F = {
       isa = PBXFileReference;
       lastKnownFileType = sourcecode.swift;
@@ -189,6 +217,12 @@
       isa = PBXFileReference;
       lastKnownFileType = sourcecode.swift;
       path = "MathVariant.swift";
+      sourceTree = "<group>";
+    };
+    5199E44CCB9CC998B3B20410 = {
+      isa = PBXFileReference;
+      lastKnownFileType = sourcecode.swift;
+      path = "PracticeBank.swift";
       sourceTree = "<group>";
     };
     54AAF5518BEA6D0F699E6EA2 = {
@@ -239,10 +273,22 @@
       path = "Bank.swift";
       sourceTree = "<group>";
     };
+    A04B00972DB5BF41E7E5392B = {
+      isa = PBXFileReference;
+      explicitFileType = wrapper.cfbundle;
+      path = EGEUITests.xctest;
+      sourceTree = BUILT_PRODUCTS_DIR;
+    };
     A286B2BF8EF17B5B17DB393F = {
       isa = PBXFileReference;
       lastKnownFileType = sourcecode.swift;
       path = "InlineMath.swift";
+      sourceTree = "<group>";
+    };
+    ADA750E3F8464E9E1FD6A882 = {
+      isa = PBXFileReference;
+      lastKnownFileType = text;
+      path = Practice.jsonl;
       sourceTree = "<group>";
     };
     BB8B374FC51F88755D524C94 = {
@@ -293,6 +339,12 @@
       path = "Home.swift";
       sourceTree = "<group>";
     };
+    0938638897776C96E4134BB1 = {
+      isa = PBXFrameworksBuildPhase;
+      files = ();
+      buildActionMask = 2147483647;
+      runOnlyForDeploymentPostprocessing = 0;
+    };
     1CBE9FAD9D1259E25ECBBEB3 = {
       isa = PBXFrameworksBuildPhase;
       files = ();
@@ -307,18 +359,18 @@
     };
     0A3E27B8CA818264D75C8D81 = {
       isa = PBXGroup;
-      children = (C64ABEFD0E7C8B84C99AAF75, 2659CBA63CCFC67B0D249EDE,);
+      children = (C64ABEFD0E7C8B84C99AAF75, 2659CBA63CCFC67B0D249EDE, A04B00972DB5BF41E7E5392B,);
       name = Products;
       sourceTree = "<group>";
     };
     0D6E4079E36703EBD37C0072 = {
       isa = PBXGroup;
-      children = (FD05F3CC1DE44A2DCEB520D9, 322C001E02CC985515525D2C, A94F05A5266815832CABF7DA, 473CBBD5CDE7ABFF1B0FAA24, F91EFA879F020D81BA777BD7, 21432E95A6748106F6954C8A, 0A3E27B8CA818264D75C8D81,);
+      children = (FD05F3CC1DE44A2DCEB520D9, 322C001E02CC985515525D2C, A94F05A5266815832CABF7DA, 473CBBD5CDE7ABFF1B0FAA24, F91EFA879F020D81BA777BD7, 983DFA75153EC242EE029820, 21432E95A6748106F6954C8A, 0A3E27B8CA818264D75C8D81,);
       sourceTree = "<group>";
     };
     21432E95A6748106F6954C8A = {
       isa = PBXGroup;
-      children = (8BF729FFE074CAEE622C0292,);
+      children = (8BF729FFE074CAEE622C0292, ADA750E3F8464E9E1FD6A882,);
       path = "Resources";
       sourceTree = "<group>";
     };
@@ -334,15 +386,21 @@
       path = "Features";
       sourceTree = "<group>";
     };
+    983DFA75153EC242EE029820 = {
+      isa = PBXGroup;
+      children = (02704D8C4F681F36D1902545,);
+      path = "UITests";
+      sourceTree = "<group>";
+    };
     A94F05A5266815832CABF7DA = {
       isa = PBXGroup;
-      children = (92AA2ABE00BC60A1F70F8A32, 2D91C52C03DA850236815C96, 83F19B5E77486930B98EE87F, 07EB53B152C25222BF5777A8, A286B2BF8EF17B5B17DB393F, 508E765218D62A292897772E, 7426F225697E2487ABD1CC83, F6915520D72E48BBC40BC42C, 2E3A1668D91267CA3FE2D5F0, BB8B374FC51F88755D524C94, 497FC08330827052214C18D3,);
+      children = (92AA2ABE00BC60A1F70F8A32, 2D91C52C03DA850236815C96, 83F19B5E77486930B98EE87F, 07EB53B152C25222BF5777A8, A286B2BF8EF17B5B17DB393F, 508E765218D62A292897772E, 5199E44CCB9CC998B3B20410, 7426F225697E2487ABD1CC83, F6915520D72E48BBC40BC42C, 2E3A1668D91267CA3FE2D5F0, BB8B374FC51F88755D524C94, 497FC08330827052214C18D3,);
       path = "Domain";
       sourceTree = "<group>";
     };
     F91EFA879F020D81BA777BD7 = {
       isa = PBXGroup;
-      children = (210D8FD694223E47367A3F4F,);
+      children = (210D8FD694223E47367A3F4F, 4E49A763DB346AE0D0F5CDDF,);
       path = "Tests";
       sourceTree = "<group>";
     };
@@ -374,6 +432,17 @@
       productReference = C64ABEFD0E7C8B84C99AAF75;
       productType = "com.apple.product-type.application";
     };
+    D3EF7DE562F9A4A34A9A0B05 = {
+      isa = PBXNativeTarget;
+      buildConfigurationList = 7CFBD262253E85165E75EC19;
+      buildPhases = (0515005E3B09915D72872F28, 0938638897776C96E4134BB1, B63A71BF6E6131E941637168,);
+      buildRules = ();
+      dependencies = (2DC722A4C934DC25AE48FA3B,);
+      name = EGEUITests;
+      productName = EGEUITests;
+      productReference = A04B00972DB5BF41E7E5392B;
+      productType = "com.apple.product-type.bundle.ui-testing";
+    };
     244210E48437B6556980A702 = {
       isa = PBXProject;
       buildConfigurationList = A405C4A92C513DBC1877CBBA;
@@ -386,11 +455,11 @@
       productRefGroup = 0A3E27B8CA818264D75C8D81;
       projectDirPath = "";
       projectRoot = "";
-      targets = (A172CEDCAE47474B615C54D5, 9F86D081884C7D659A2FEAA0,);
+      targets = (A172CEDCAE47474B615C54D5, 9F86D081884C7D659A2FEAA0, D3EF7DE562F9A4A34A9A0B05,);
     };
     1DFD5F368D483BDC3458D4EB = {
       isa = PBXResourcesBuildPhase;
-      files = (8A95CF5F674F0002752A4B78,);
+      files = (8A95CF5F674F0002752A4B78, ED1B3F247BBDDF75785B6EFE,);
       buildActionMask = 2147483647;
       runOnlyForDeploymentPostprocessing = 0;
     };
@@ -400,15 +469,27 @@
       buildActionMask = 2147483647;
       runOnlyForDeploymentPostprocessing = 0;
     };
+    B63A71BF6E6131E941637168 = {
+      isa = PBXResourcesBuildPhase;
+      files = ();
+      buildActionMask = 2147483647;
+      runOnlyForDeploymentPostprocessing = 0;
+    };
+    0515005E3B09915D72872F28 = {
+      isa = PBXSourcesBuildPhase;
+      files = (5E4F40C02868C6534DDCE40D,);
+      buildActionMask = 2147483647;
+      runOnlyForDeploymentPostprocessing = 0;
+    };
     45453F915E08AC44473EFA52 = {
       isa = PBXSourcesBuildPhase;
-      files = (19BB100ECD43155F61B76983,);
+      files = (19BB100ECD43155F61B76983, E3957FCF0E9F8A7846F483E4,);
       buildActionMask = 2147483647;
       runOnlyForDeploymentPostprocessing = 0;
     };
     76E512711C5F577B8E6FBFD0 = {
       isa = PBXSourcesBuildPhase;
-      files = (7BD999B7FC0B998AFFB50FD3, 88963911A46ED8E36E9FC613, C1BA7EFFEA6F9EC1E2FB4C6D, 50E7B404156C0B34FF7524DE, 47A8F1E6136C43286F8E01E8, 8F0855EC748A8BE755911723, 21DB124086DBD16E4391CBE1, EF720029FBA18FC34B56C136, C2CCFD241A16E367B2447322, 3FBFE76D6840AC867A7878BA, 42B5D757DC8DA81FFDCD7E04, 5875DBA98C9EBD038DCE375D, 5A1E6AC0DFBDE5DF63966A82, D247697945F8C74BF407D826, 70170BB7402061632B98739F, B3F0D6999F486B8E092B7A4D, 8ECB9569CCFE9D758D185542, 334136DDF3DCA3EDD1D79F38, 62176475E0DA1A76DF99F8D4, 55EB986A253646F2BF5CF407, 8522CEB8216C66819863B4AF, 595B2294C8DDF30438CCBAB5, 37A3FA1D409F58409EADBE86, 30B50CFE87381E55F16E9176, C1831B592B310F585D5AE471,);
+      files = (7BD999B7FC0B998AFFB50FD3, 88963911A46ED8E36E9FC613, C1BA7EFFEA6F9EC1E2FB4C6D, 50E7B404156C0B34FF7524DE, 47A8F1E6136C43286F8E01E8, 8F0855EC748A8BE755911723, 21DB124086DBD16E4391CBE1, EF720029FBA18FC34B56C136, C2CCFD241A16E367B2447322, 3FBFE76D6840AC867A7878BA, 42B5D757DC8DA81FFDCD7E04, 5875DBA98C9EBD038DCE375D, 10DEB3875116E6B3063C9428, 5A1E6AC0DFBDE5DF63966A82, D247697945F8C74BF407D826, 70170BB7402061632B98739F, B3F0D6999F486B8E092B7A4D, 8ECB9569CCFE9D758D185542, 334136DDF3DCA3EDD1D79F38, 62176475E0DA1A76DF99F8D4, 55EB986A253646F2BF5CF407, 8522CEB8216C66819863B4AF, 595B2294C8DDF30438CCBAB5, 37A3FA1D409F58409EADBE86, 30B50CFE87381E55F16E9176, C1831B592B310F585D5AE471,);
       buildActionMask = 2147483647;
       runOnlyForDeploymentPostprocessing = 0;
     };
@@ -416,6 +497,11 @@
       isa = PBXTargetDependency;
       target = A172CEDCAE47474B615C54D5;
       targetProxy = F8416052984243AEC450297F;
+    };
+    2B52149EAF8DF7AC0D5765FA = {
+      isa = XCBuildConfiguration;
+      name = Debug;
+      buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "app.egestudy.native.uitests"; GENERATE_INFOPLIST_FILE = "YES"; TARGETED_DEVICE_FAMILY = "1"; TEST_TARGET_NAME = "EGE"; };
     };
     2ED012F0B021B94F68C21F2B = {
       isa = XCBuildConfiguration;
@@ -447,9 +533,20 @@
       name = Debug;
       buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "app.egestudy.native.tests"; GENERATE_INFOPLIST_FILE = "YES"; TARGETED_DEVICE_FAMILY = "1"; CODE_SIGN_STYLE = "Automatic"; BUNDLE_LOADER = "$(TEST_HOST)"; TEST_HOST = "$(BUILT_PRODUCTS_DIR)/EGE.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EGE"; };
     };
+    CA45DED55193B02395C2D9C9 = {
+      isa = XCBuildConfiguration;
+      name = Release;
+      buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; PRODUCT_BUNDLE_IDENTIFIER = "app.egestudy.native.uitests"; GENERATE_INFOPLIST_FILE = "YES"; TARGETED_DEVICE_FAMILY = "1"; TEST_TARGET_NAME = "EGE"; };
+    };
     1FA996880C149DBA5038C72C = {
       isa = XCConfigurationList;
       buildConfigurations = (A4BA1CC521F7C99CEB2202AB, 7EF649A8E21C0974F19822D4,);
+      defaultConfigurationIsVisible = 0;
+      defaultConfigurationName = Release;
+    };
+    7CFBD262253E85165E75EC19 = {
+      isa = XCConfigurationList;
+      buildConfigurations = (2B52149EAF8DF7AC0D5765FA, CA45DED55193B02395C2D9C9,);
       defaultConfigurationIsVisible = 0;
       defaultConfigurationName = Release;
     };
