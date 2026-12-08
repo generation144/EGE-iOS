@@ -62,6 +62,11 @@ struct SessionScreen: View {
         .navigationTitle(session.title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Готово") { keyboard = false }
+                    .accessibilityIdentifier("practice.dismissKeyboard")
+            }
             if session.finished == nil {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Выйти") { dismiss() }
@@ -112,12 +117,16 @@ struct SessionScreen: View {
                         .foregroundStyle(.secondary)
                         .animation(motion.change, value: session.index)
 
-                        TelegramProgressBar(
-                            value: Double(session.index + 1) / Double(max(1, session.questions.count)),
-                            tint: theme.accent,
-                            height: 6
-                        )
-                        .accessibilityLabel("Прогресс по заданиям")
+                        if !isExam && session.questions.count == 5 {
+                            fiveQuestionProgress
+                        } else {
+                            TelegramProgressBar(
+                                value: Double(session.index + 1) / Double(max(1, session.questions.count)),
+                                tint: theme.accent,
+                                height: 6
+                            )
+                            .accessibilityLabel("Прогресс по заданиям")
+                        }
                     }
                     .id(ScrollAnchor.top)
 
@@ -167,8 +176,33 @@ struct SessionScreen: View {
                 .padding(.top, 12)
                 .padding(.bottom, 28)
             }
+            .onChange(of: session.index) { _, _ in
+                withAnimation(motion.change) { reader.scrollTo(ScrollAnchor.top, anchor: .top) }
+            }
             .scrollDismissesKeyboard(.interactively)
         }
+    }
+
+    private var fiveQuestionProgress: some View {
+        HStack(spacing: 5) {
+            ForEach(session.questions.indices, id: \.self) { index in
+                let item = session.questions[index]
+                let outcome = session.results[item.id]
+                let current = index == session.index
+                let color = outcome == .correct ? ThemeManager.success :
+                    outcome == .incorrect ? ThemeManager.error :
+                    current ? theme.accent : ThemeManager.separator
+                Capsule()
+                    .fill(color)
+                    .frame(height: current ? 7 : 4)
+            }
+        }
+        .frame(height: 8)
+        .animation(motion.change, value: session.index)
+        .animation(motion.result, value: session.results)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Ход тренировки")
+        .accessibilityValue("Задание \(session.index + 1) из 5, верно \(session.correct), ошибок \(session.errors)")
     }
 
     private var questionTransition: AnyTransition {
@@ -205,6 +239,10 @@ struct SessionScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .background(ThemeManager.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(alignment: .leading) {
+                Capsule().fill(question.subject.color).frame(width: 3)
+                    .padding(.vertical, 16).allowsHitTesting(false)
+            }
             .id(question.id)
             .transition(questionTransition)
         }
@@ -364,6 +402,7 @@ struct SessionScreen: View {
                             .focused($keyboard)
                     } else {
                         TextField("Введите ответ (\(question.kind.title.lowercased()))", text: $draft)
+                            .accessibilityIdentifier("practice.input")
                             .keyboardType(keyboardType)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -381,6 +420,7 @@ struct SessionScreen: View {
                         .strokeBorder(invalid ? ThemeManager.error : (keyboard ? theme.accent.opacity(0.65) : .clear), lineWidth: 1.5)
                         .animation(motion.change, value: keyboard)
                         .animation(motion.change, value: invalid)
+                        .allowsHitTesting(false)
                 }
 
                 if invalid {
@@ -395,6 +435,7 @@ struct SessionScreen: View {
                         grade(draft)
                     }
                     .buttonStyle(PressButtonStyle(appearance: .primary))
+                    .accessibilityIdentifier("practice.check")
                     .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
@@ -446,6 +487,7 @@ struct SessionScreen: View {
                     .foregroundStyle(.secondary)
                 }
                 .buttonStyle(PressButtonStyle())
+                .accessibilityIdentifier("practice.skip")
             }
             .padding(.horizontal, 4)
             .padding(.top, 2)
@@ -491,7 +533,7 @@ struct SessionScreen: View {
                     .foregroundStyle(.white)
                     .frame(width: 32, height: 32)
                     .background(badgeColor, in: Circle())
-                    .symbolEffect(.bounce, value: lastFeedback?.id)
+                    .symbolEffect(.bounce, value: motion.enabled ? lastFeedback?.id : nil)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(heading)
@@ -536,6 +578,8 @@ struct SessionScreen: View {
             }
             .buttonStyle(PressButtonStyle())
 
+            .accessibilityIdentifier("practice.solution")
+
             HStack(spacing: 10) {
                 Button {
                     retry()
@@ -544,6 +588,8 @@ struct SessionScreen: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(PressButtonStyle(appearance: .bordered))
+
+                .accessibilityIdentifier("practice.retry")
 
                 Button {
                     advance()
@@ -588,7 +634,7 @@ struct SessionScreen: View {
                     icon: session.errors == 0 ? "checkmark" : "flag.checkered",
                     avatarColor: session.errors == 0 ? ThemeManager.success : theme.accent,
                     value: "\(session.correct) / \(session.questions.count)",
-                    statusText: session.errors == 0 ? "Без единой ошибки!" : "Успешность \(accuracy)%",
+                    statusText: session.correct == session.questions.count ? "Без единой ошибки!" : "Успешность \(accuracy)%",
                     statusIcon: session.errors == 0 ? "checkmark.circle.fill" : "chart.bar.fill",
                     statusColor: session.errors == 0 ? ThemeManager.success : theme.accent,
                     caption: "Тренировка завершена",
@@ -615,6 +661,7 @@ struct SessionScreen: View {
                 .smoothAppear(delay: 0.08)
 
                 Button("Готово") { dismiss() }
+                    .accessibilityIdentifier("practice.done")
                     .buttonStyle(PressButtonStyle(appearance: .primary))
                     .smoothAppear(delay: 0.12)
             }
@@ -628,8 +675,10 @@ struct SessionScreen: View {
         var next = session
         if next.mode == .trueFalse, next.choices[question.id] == nil {
             next.choices[question.id] = question.choices.randomElement()
+            commit(next)
+        } else if next.index == 0 && next.results.isEmpty {
+            commit(next)
         }
-        commit(next)
     }
 
     private func grade(_ input: String) {

@@ -13,6 +13,7 @@ struct HomeView: View {
     @Query private var bank: [BankRow]
 
     @State private var quickSession: Session?
+    @State private var quickIssue: String?
     @State private var showImport = false
 
     private var stats: StudyStats { StudyStats(attempts) }
@@ -52,7 +53,7 @@ struct HomeView: View {
         if let latest = attempts.first?.date {
             return "Последнее решение: \(latest.formatted(date: .abbreviated, time: .omitted)) · точность \(stats.accuracyText)"
         }
-        return "Банк: \(max(bank.count, Seed.bank.count)) заданий · офлайн-режим"
+        return "Банк: \(bank.count) заданий · офлайн-режим"
     }
 
     var body: some View {
@@ -105,6 +106,7 @@ struct HomeView: View {
             }
         }
         .navigationDestination(item: $quickSession) { SessionScreen(session: $0) }
+        .modifier(ErrorNotice(issue: $quickIssue))
         .sheet(isPresented: $showImport) { ImportScreen(asExam: false) }
         .sensoryFeedback(.selection, trigger: quickSession?.id) { _, next in haptics && next != nil }
     }
@@ -131,21 +133,23 @@ struct HomeView: View {
                 Button {
                     startQuickPractice(count: 5)
                 } label: {
-                    TelegramActionTile(title: "+ 5 задач", icon: "plus.circle.fill")
+                    TelegramActionTile(title: "5 задач", icon: "bolt.fill")
                 }
                 .buttonStyle(PressButtonStyle(appearance: .tile))
+
+                .accessibilityIdentifier("practice.quickFive")
 
                 NavigationLink {
                     ExamPicker()
                 } label: {
-                    TelegramActionTile(title: "Вариант", icon: "play.circle.fill")
+                    TelegramActionTile(title: "Вариант", icon: "timer", tint: ThemeManager.skyColor)
                 }
                 .buttonStyle(PressButtonStyle(appearance: .tile))
 
                 NavigationLink {
                     GeneratorScreen()
                 } label: {
-                    TelegramActionTile(title: "Генератор", icon: "square.and.pencil")
+                    TelegramActionTile(title: "Генератор", icon: "wand.and.stars", tint: ThemeManager.warning)
                 }
                 .buttonStyle(PressButtonStyle(appearance: .tile))
             }
@@ -259,7 +263,7 @@ struct HomeView: View {
                 if recent.isEmpty {
                     Row(
                         title: "Пока нет решённых заданий",
-                        subtitle: "Нажмите «+ 5 задач» выше, чтобы начать тренировку",
+                        subtitle: "Нажмите «5 задач» выше, чтобы начать тренировку",
                         icon: "clock",
                         color: ThemeManager.mutedBadge
                     )
@@ -334,12 +338,11 @@ struct HomeView: View {
 
     private func startQuickPractice(count: Int) {
         let solvedIDs = Set(attempts.filter { $0.outcome == Verdict.correct.rawValue }.map(\.questionID))
-        let allQuestions = bank.compactMap(\.question).filter(\.canGrade)
-        let pool = allQuestions.isEmpty ? Seed.bank.filter(\.canGrade) : allQuestions
-        let unsolved = pool.filter { !solvedIDs.contains($0.id) }.shuffled()
-        let fallback = pool.shuffled()
-        let chosen = Array((unsolved + fallback).prefix(count))
-        guard !chosen.isEmpty else { return }
+        let chosen = PracticeBank.quickSelection(bank, count: count, solved: solvedIDs, id: \.id, decode: \.question)
+        guard !chosen.isEmpty else {
+            quickIssue = "В банке пока нет заданий с проверенным ответом."
+            return
+        }
         quickSession = Session(title: "Быстрая тренировка", mode: .direct, questions: chosen)
     }
 

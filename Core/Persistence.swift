@@ -74,7 +74,15 @@ enum AppMigrations: SchemaMigrationPlan {
     static var stages: [MigrationStage] { [] }
 }
 
-@MainActor
+enum BankInstaller {
+    static func install(in container: ModelContainer) async throws {
+        // Create and use a private context entirely within one synchronous worker task.
+        try await Task.detached(priority: .userInitiated) {
+            try Repository(context: ModelContext(container)).seed()
+        }.value
+    }
+}
+
 struct Repository {
     let context: ModelContext
 
@@ -94,10 +102,18 @@ struct Repository {
         guard try value("seed-\(Seed.version)") == nil else { return }
         try transact {
             let sets = [RussianVariant.set, RussianVariantTwo.set, MathVariant.set, ComputingVariant.set]
+            var query = FetchDescriptor<BankRow>()
+            query.propertiesToFetch = [\.id]
+            var ids = Set(try context.fetch(query).map(\.id))
+            func insert(_ question: Question) throws {
+                if ids.insert(question.id).inserted { context.insert(try BankRow(question)) }
+            }
+            guard let url = Bundle.main.url(forResource: "Practice", withExtension: "jsonl") else {
+                throw CocoaError(.fileNoSuchFile)
+            }
+            try PracticeBank.read(from: url, insert: insert)
             for question in Seed.bank + sets.flatMap(\.questions) {
-                let questionID = question.id
-                let existing = try context.fetchCount(FetchDescriptor<BankRow>(predicate: #Predicate { $0.id == questionID }))
-                if existing == 0 { context.insert(try BankRow(question)) }
+                try insert(question)
             }
             for exam in sets { try set("set-\(exam.id)", exam) }
             try set("seed-\(Seed.version)", true)

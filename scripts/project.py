@@ -53,13 +53,21 @@ for folder in ("App", "Core", "Domain", "Features", "Tests"):
 
 assets = obj("assets", "PBXFileReference", lastKnownFileType="folder.assetcatalog",
              path="Assets.xcassets", sourceTree=quote("<group>"))
-groups.append(group("Resources", [assets]))
+practice = obj("practice", "PBXFileReference", lastKnownFileType="text", path="Practice.jsonl", sourceTree=quote("<group>"))
+practice_build = obj("practice.build", "PBXBuildFile", fileRef=practice)
+ui_ref = obj("ui.file", "PBXFileReference", lastKnownFileType="sourcecode.swift",
+             path="QuickPracticeUITests.swift", sourceTree=quote("<group>"))
+ui_file = obj("ui.build", "PBXBuildFile", fileRef=ui_ref)
+groups.append(group("UITests", [ui_ref]))
+groups.append(group("Resources", [assets, practice]))
 asset_build = obj("asset.build", "PBXBuildFile", fileRef=assets)
 app_product = obj("app.product", "PBXFileReference", explicitFileType="wrapper.application",
                   path="EGE.app", sourceTree="BUILT_PRODUCTS_DIR")
 test_product = obj("test.product", "PBXFileReference", explicitFileType="wrapper.cfbundle",
                    path="EGETests.xctest", sourceTree="BUILT_PRODUCTS_DIR")
-products = obj("products", "PBXGroup", children=array([app_product, test_product]), name="Products", sourceTree=quote("<group>"))
+ui_product = obj("ui.product", "PBXFileReference", explicitFileType="wrapper.cfbundle",
+                 path="EGEUITests.xctest", sourceTree="BUILT_PRODUCTS_DIR")
+products = obj("products", "PBXGroup", children=array([app_product, test_product, ui_product]), name="Products", sourceTree=quote("<group>"))
 main = obj("main", "PBXGroup", children=array(groups + [products]), sourceTree=quote("<group>"))
 
 
@@ -86,7 +94,7 @@ app_config = config_list("app", {
     "GENERATE_INFOPLIST_FILE": "YES", "INFOPLIST_KEY_CFBundleDisplayName": "Подготовка к ЕГЭ",
     "INFOPLIST_KEY_UILaunchScreen_Generation": "YES", "INFOPLIST_KEY_UIApplicationSceneManifest_Generation": "YES",
     "TARGETED_DEVICE_FAMILY": "1", "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
-    "CODE_SIGN_STYLE": "Automatic", "MARKETING_VERSION": "1.1", "CURRENT_PROJECT_VERSION": "3",
+    "CODE_SIGN_STYLE": "Automatic", "MARKETING_VERSION": "1.2", "CURRENT_PROJECT_VERSION": "4",
 }, {"Debug": {}, "Release": {}})
 test_config = config_list("test", {
     "PRODUCT_NAME": "$(TARGET_NAME)", "PRODUCT_BUNDLE_IDENTIFIER": "app.egestudy.native.tests",
@@ -95,7 +103,7 @@ test_config = config_list("test", {
     "TEST_HOST": "$(BUILT_PRODUCTS_DIR)/EGE.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/EGE",
 }, {"Debug": {}, "Release": {}})
 app = obj("app", "PBXNativeTarget", buildConfigurationList=app_config,
-          buildPhases=phases("app", app_sources, [asset_build]), buildRules=array([]),
+          buildPhases=phases("app", app_sources, [asset_build, practice_build]), buildRules=array([]),
           dependencies=array([]), name="EGE", productName="EGE", productReference=app_product,
           productType=quote("com.apple.product-type.application"))
 proxy = obj("test.proxy", "PBXContainerItemProxy", containerPortal=uid("project"), proxyType=1,
@@ -105,11 +113,19 @@ test = obj("test", "PBXNativeTarget", buildConfigurationList=test_config,
            buildPhases=phases("test", test_sources, []), buildRules=array([]),
            dependencies=array([dependency]), name="EGETests", productName="EGETests", productReference=test_product,
            productType=quote("com.apple.product-type.bundle.unit-test"))
+ui_config = config_list("ui", {
+    "PRODUCT_NAME": "$(TARGET_NAME)", "PRODUCT_BUNDLE_IDENTIFIER": "app.egestudy.native.uitests",
+    "GENERATE_INFOPLIST_FILE": "YES", "TARGETED_DEVICE_FAMILY": "1", "TEST_TARGET_NAME": "EGE",
+}, {"Debug": {}, "Release": {}})
+ui = obj("ui", "PBXNativeTarget", buildConfigurationList=ui_config,
+         buildPhases=phases("ui", [ui_file], []), buildRules=array([]),
+         dependencies=array([dependency]), name="EGEUITests", productName="EGEUITests", productReference=ui_product,
+         productType=quote("com.apple.product-type.bundle.ui-testing"))
 top = obj("project", "PBXProject", buildConfigurationList=project_config, compatibilityVersion=quote("Xcode 14.0"),
           attributes=f"{{ LastSwiftUpdateCheck = 1600; LastUpgradeCheck = 1600; TargetAttributes = {{ {test} = {{ TestTargetID = {app}; }}; }}; }}",
           developmentRegion="ru", hasScannedForEncodings=0, knownRegions=array(["ru", "en", "Base"]),
           mainGroup=main, productRefGroup=products, projectDirPath=quote(""), projectRoot=quote(""),
-          targets=array([app, test]))
+          targets=array([app, test, ui]))
 lines = ["// !$*UTF8*$!", "{", "  archiveVersion = 1;", "  classes = {};", "  objectVersion = 56;", "  objects = {"]
 for id_, (kind, values) in sorted(objects.items(), key=lambda item: (item[1][0], item[0])):
     lines.append(f"    {id_} = {{")
@@ -122,6 +138,7 @@ ref_app = (f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifi
            'BuildableName="EGE.app" BlueprintName="EGE" ReferencedContainer="container:EGE.xcodeproj"/>')
 ref_test = (f'<BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="{test}" '
             'BuildableName="EGETests.xctest" BlueprintName="EGETests" ReferencedContainer="container:EGE.xcodeproj"/>')
+ref_ui = ref_test.replace(test, ui).replace("EGETests", "EGEUITests")
 scheme = f'''<?xml version="1.0" encoding="UTF-8"?>
 <Scheme LastUpgradeVersion="1600" version="1.7">
   <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
@@ -132,7 +149,7 @@ scheme = f'''<?xml version="1.0" encoding="UTF-8"?>
     </BuildActionEntries>
   </BuildAction>
   <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB">
-    <Testables><TestableReference skipped="NO">{ref_test}</TestableReference></Testables>
+    <Testables><TestableReference skipped="NO">{ref_test}</TestableReference><TestableReference skipped="NO">{ref_ui}</TestableReference></Testables>
   </TestAction>
   <LaunchAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB" launchStyle="0">
     <BuildableProductRunnable runnableDebuggingMode="0">{ref_app}</BuildableProductRunnable>

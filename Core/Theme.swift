@@ -203,6 +203,20 @@ struct TelegramHeroHeader: View {
                     .frame(width: 68, height: 68)
                     .shadow(color: avatarColor.opacity(0.26), radius: 12, y: 4)
 
+                if let progress {
+                    Circle()
+                        .stroke(avatarColor.opacity(0.20), lineWidth: 3)
+                        .overlay {
+                            Circle()
+                                .trim(from: 0, to: min(1, max(0, progress)))
+                                .stroke(statusColor, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                                .animation(motion.change, value: progress)
+                        }
+                        .frame(width: 78, height: 78)
+                        .accessibilityHidden(true)
+                }
+
                 if let monogram {
                     Text(monogram)
                         .font(.system(size: 28, weight: .bold, design: .rounded))
@@ -244,11 +258,7 @@ struct TelegramHeroHeader: View {
                 .foregroundStyle(.secondary)
             }
 
-            if let progress {
-                TelegramProgressBar(value: progress, tint: statusColor, height: 6)
-                    .frame(maxWidth: 220)
-                    .padding(.top, 4)
-            }
+
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
@@ -268,9 +278,11 @@ struct TelegramActionTile: View {
             Image(systemName: icon)
                 .font(.system(size: 24, weight: .semibold))
                 .foregroundStyle(activeTint)
+                .frame(width: 42, height: 34)
+                .background(activeTint.opacity(0.14), in: Capsule())
             Text(title)
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(activeTint)
+                .foregroundStyle(.primary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }

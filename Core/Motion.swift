@@ -36,7 +36,7 @@ struct PressButtonStyle: ButtonStyle {
         case .tile:
             configuration.label
                 .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .scaleEffect(pressed && motion.enabled ? 0.94 : 1)
+                .scaleEffect(pressed && motion.enabled ? 0.975 : 1)
                 .opacity(pressed && motion.enabled ? 0.86 : 1)
                 .animation(motion.tilePress, value: pressed)
         case .bordered:
@@ -51,6 +51,7 @@ struct PressButtonStyle: ButtonStyle {
                     theme.accent.opacity(0.15),
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                 )
+                .contentShape(Rectangle())
                 .opacity(isEnabled ? (pressed && motion.enabled ? 0.84 : 1) : 0.42)
                 .scaleEffect(pressed && motion.enabled ? 0.965 : 1)
                 .animation(motion.press, value: pressed)
@@ -66,6 +67,7 @@ struct PressButtonStyle: ButtonStyle {
                     theme.accent,
                     in: RoundedRectangle(cornerRadius: 12, style: .continuous)
                 )
+                .contentShape(Rectangle())
                 .shadow(color: isEnabled ? theme.accent.opacity(0.24) : .clear, radius: 10, y: 4)
                 .opacity(isEnabled ? (pressed && motion.enabled ? 0.88 : 1) : 0.42)
                 .scaleEffect(pressed && motion.enabled ? 0.97 : 1)

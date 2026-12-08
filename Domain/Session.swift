@@ -124,6 +124,6 @@ struct ProgressBackup: Codable {
 }
 
 extension Session: Hashable {
-    static func == (lhs: Session, rhs: Session) -> Bool { lhs.id == rhs.id }
+    // Synthesized equality includes answers, current index and completion for Observation.
     func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }
